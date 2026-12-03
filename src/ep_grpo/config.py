@@ -29,11 +29,12 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _default_cache_root() -> Path:
-    """Select fast local storage with abundant space off Windows C: drive."""
-    # Local explanation: On WSL2 Linux, native ext4 ~/ep-grpo-cache has 552 GB free
-    # and 5-10x faster safetensors I/O than DrvFS; on Windows, use D:/AI/ep-grpo.
-    if os.name == "posix" and Path.home().joinpath("ep-grpo-cache").exists():
-        return Path.home() / "ep-grpo-cache"
+    """Select local storage with abundant free space off Windows C: drive."""
+    # Local explanation: On WSL2 Linux, `/home/...` lives inside `ext4.vhdx` on C:,
+    # whereas `/mnt/d/AI/ep-grpo` uses D: (195+ GB physical free space) and shares
+    # caches seamlessly between Windows and WSL2.
+    if os.name == "posix" and Path("/mnt/d/AI").exists():
+        return Path("/mnt/d/AI/ep-grpo")
     d_drive = Path("D:/AI/ep-grpo")
     if os.name == "nt" and d_drive.parent.exists():
         return d_drive
@@ -129,10 +130,10 @@ class Settings(BaseSettings):
 
     def resolve_runtime_paths(self) -> tuple[Path, Path, Path]:
         """Translate Windows drive paths cleanly when invoked inside WSL2 Linux."""
-        # Local explanation: If `.env` specifies `D:/AI/...` on Windows and we run in
-        # WSL2 Linux, prefer fast native ext4 `~/ep-grpo-cache/...` when available.
+        # Local explanation: Always route WSL2 heavy caches/checkpoints to `/mnt/d/AI/ep-grpo`
+        # so Windows C: (which hosts WSL2's ext4.vhdx) never runs low on disk space.
         if os.name == "posix":
-            root = Path.home() / "ep-grpo-cache"
+            root = Path("/mnt/d/AI/ep-grpo") if Path("/mnt/d/AI").exists() else (Path.home() / "ep-grpo-cache")
             hf_p = root / "hf_cache"
             ckpt_p = root / "checkpoints"
             cache_p = root / "judge_cache" / "judge_cache.sqlite"
