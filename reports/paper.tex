@@ -1,0 +1,104 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+
+\title{\textbf{EP-GRPO: Training Language Models for Explanatory Power via Length-Debiased Dr.\ GRPO and Philosophy-of-Science LLM-as-a-Judge}}
+\author{Libor ``Burny'' Burian \\ Hypercurious Lab \\ \texttt{burian.lib@gmail.com}}
+\date{December 03, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Reinforcement learning with verifiable rewards (RLVR) improves closed-form math and coding, yet open-ended scientific explanation lacks binary ground-truth verifiers and is vulnerable to Goodhart's Law under monolithic LLM-as-a-Judge rewards. We introduce \textbf{EP-GRPO}, a 100\% local, three-family-independent on-policy reinforcement learning framework operationalizing all nine philosophy-of-science criteria of explanatory power (empirical breadth, Peircean surprise reduction, Pearl/Woodward causal precision, Popperian predictive content and falsifiability, observation over authority, Occam parsimony, Solomonoff/Rissanen MDL compression, and David Deutsch's hard-to-vary criterion) inside length-debiased Dr.\ GRPO (\texttt{Qwen/Qwen3.5} policy, \texttt{google/gemma-4-E4B-it} training judge, strictly held-out \texttt{microsoft/Phi-4} evaluators). We further test a hybrid variant (\texttt{M2}) anchoring soft rubric rewards with frozen-LM conditional compression $\Delta I(O_q; E \mid q)$, alongside untrained baselines (\texttt{B0}--\texttt{B2}), negative controls (\texttt{C1}, \texttt{C2}), a holistic Likert baseline (\texttt{B3}), and a full $2\times 2$ causal ablation isolating anti-hacking penalty flags and the soft length hinge (\texttt{M1}, \texttt{A3}, \texttt{A4}, \texttt{A5}). All numbers in this paper are generated automatically from raw JSON artifacts.
+\end{abstract}
+
+\section{Introduction, Context, and Motivation}
+Evaluating whether a language model genuinely \emph{explains} a phenomenon rather than producing authoritative-sounding verbosity is a central open problem in AI alignment and scientific reasoning. Classic philosophy of science identifies nine interlocking properties of strong explanations: accounting for broad observations, rendering surprising facts a matter of course (Peirce, 1903), detailing causal mechanisms (Woodward, 2003; Pearl, 2009), specifying expected and forbidden observations (Popper, 1959), privileging observation over authority, minimizing ad-hoc assumptions, providing explicit falsifiers, compressing observations (Solomonoff, 1964; Rissanen, 1978), and being \emph{hard to vary} (Deutsch, 2011).
+
+\textbf{Novelty.} Unlike prior rubric-RL work (\textit{Rubrics as Rewards}; Gunjal et al., 2025), we (1) operationalize all nine epistemological criteria with targeted anti-hacking penalty flags, (2) evaluate transfer via non-judge probes---frozen-reader downstream predictive transfer, cross-family MDL $\Delta I$, Schupbach--Sprenger $\mathcal{E}_{SS}$, Crupi--Tentori $\varepsilon^*$, and Deutschian hard-to-vary causal perturbation sensitivity $\Delta_{\text{HTV}}$---and (3) enforce strict three-way open-weight model-family independence entirely on a single 8 GB consumer GPU.
+
+\section{Method}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/architecture_diagram.png}
+\caption{EP-GRPO 100\% local three-family architecture enforcing zero circular self-judging between policy (Qwen 3.5), training judge (Gemma 4), and held-out objective evaluators (Phi-4).}
+\end{figure}
+
+\paragraph{Unbiased Dr.\ GRPO Objective.} Following Liu et al.\ (2025, arXiv:2503.20783), we remove standard GRPO's $\frac{1}{|o_i|}$ length normalization and $\operatorname{std}(\mathbf{R})$ scaling (\texttt{loss\_type="dr\_grpo"}, \texttt{scale\_rewards="none"}) while retaining KL regularization $\beta = 0.04$ to prevent judge overoptimization (Gao et al., 2022). Standard GRPO is isolated in ablation \texttt{A1}.
+
+\paragraph{Decomposed Reward \& $2\times 2$ Anti-Hacking Factorial.}
+\begin{equation}
+R_{\text{EP}}(q, E) = \frac{1}{2|S|}\sum_{j \in S} s_j(q, E) - \alpha \sum_{k=1}^{3} p_k(q, E) - \gamma \max\!\left(0, \frac{|E| - L_{\text{target}}}{L_{\max}}\right)
+\end{equation}
+with $s_j \in \{0,1,2\}$, binary anti-hacking flags $p_k \in \{0,1\}$ (\texttt{jargon\_stuffing}, \texttt{unfalsifiable\_hedging}, \texttt{vacuous\_bloat}), $\alpha=0.10$, $\gamma=0.25$, $L_{\text{target}}=350$. Variant \texttt{M2} anchors $R_{\text{EP}}$ with frozen training-family conditional compression $\Delta I(O_q; E \mid q) = \log_2 p_{\text{Gemma4}}(O_q \mid q, E) - \log_2 p_{\text{Gemma4}}(O_q \mid q)$ ($\lambda=0.25$), leaving \texttt{Phi-4} 100\% untouched during training.
+
+\paragraph{Non-Judge Formal Probes.} Under frozen \texttt{microsoft/Phi-4-mini-instruct}, we compute prior-$P(h)$-invariant Schupbach--Sprenger $\mathcal{E}_{SS}(e, h) = \frac{P(e\mid h) - P(e)}{P(e\mid h)+P(e)-2P(e\mid h)P(e)}$, Crupi--Tentori $\varepsilon^*(e, h)$, Deutschian perturbation sensitivity $\Delta_{\text{HTV}}(E) = (\Delta I(E) - \Delta I(E_{\text{mut}})) - |\Delta I(E) - \Delta I(E_{\text{para}})|$, Dubois et al.\ (2024) length-controlled win rate (LC-WR), and Goodhart gap $\Delta_{\text{hack}}$.
+
+\section{Experimental Results}
+\paragraph{Pre-Training Judge Calibration (\texttt{CAL}).} Calibration pending.
+
+\begin{table}[h]
+\centering
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrrrrr}
+\toprule
+Run & Category & Train Judge & Held-Out Phi-4 [95\% CI] & LC-WR & Transfer Acc & MDL $\Delta I$ & $\Delta_{\text{HTV}}$ & $\Delta_{\text{hack}}$ \\
+\midrule
+\multicolumn{9}{c}{Pre-experiment state; awaiting evaluation results.} \\
+\bottomrule
+\end{tabular}}
+\caption{Evaluation scores across main methods, baselines, negative controls, and causal ablations (all values computed automatically from raw files in \texttt{results/eval/}).}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Comparison & Held-Out $\Delta$ (Holm $p$) & OLS Len-Adj $\Delta$ & Transfer $\Delta$ (Holm $p$) & MDL $\Delta I$ (Holm $p$) \\
+\midrule
+\multicolumn{5}{c}{Pending paired comparisons.} \\
+\bottomrule
+\end{tabular}
+\caption{Paired statistical hypothesis tests against \texttt{B0} (Wilcoxon signed-rank, exact McNemar, OLS length control, Holm--Bonferroni FWER adjustment).}
+\end{table}
+
+
+\section{Qualitative Output Examples}
+\noindent\small
+Model output excerpts populate once generations finish.
+
+\normalsize
+\section{Related Work, Discussion, and Limitations}
+Our work builds directly upon GRPO (Shao et al., 2024), Dr.\ GRPO (Liu et al., 2025), Rubrics as Rewards (Gunjal et al., 2025), Length-Controlled AlpacaEval (Dubois et al., 2024), Reward Model Overoptimization (Gao et al., 2022), and formal epistemology (Popper, 1959; Solomonoff, 1964; Rissanen, 1978; Deutsch, 2011; Schupbach \& Sprenger, 2011; Crupi \& Tentori, 2012). Limitations include 2B-scale policy capacity, single-GPU 8 GB VRAM batch sizes, automated rather than human expert annotation, and approximate causal perturbations in $\Delta_{\text{HTV}}$.
+
+\section{Conclusion}
+We presented a preregistered, 100\% local, reproducible testbed for evaluating whether RL with a philosophy-of-science LLM-as-a-Judge genuinely improves explanatory power or induces Goodhart reward hacking, reporting all positive and negative findings transparently alongside open code, data splits, and Hugging Face adapters.
+
+\section*{References}
+\small
+\begin{itemize}
+\item Crupi, V., \& Tentori, K.\ (2012). A Second Look at the Logic of Explanatory Power. \emph{Philosophy of Science}, 79(3):365--385. \url{https://doi.org/10.1086/665606}
+\item Deutsch, D.\ (2011). \emph{The Beginning of Infinity}. Penguin Books.
+\item Dubois, Y., Galambosi, B., Liang, P., \& Hashimoto, T.\ B.\ (2024). Length-Controlled AlpacaEval. \url{https://arxiv.org/abs/2404.04475}
+\item Gao, L., Schulman, J., \& Hilton, J.\ (2022). Scaling Laws for Reward Model Overoptimization. \url{https://arxiv.org/abs/2210.10760}
+\item Gemma Team (2026). Gemma 4 Technical Report. \url{https://arxiv.org/abs/2607.02770}
+\item Gunjal, A., et al.\ (2025). Rubrics as Rewards: Reinforcement Learning Beyond Verifiable Domains. \url{https://arxiv.org/abs/2507.17746}
+\item Henderson, P., et al.\ (2018). Deep Reinforcement Learning that Matters. AAAI 2018. \url{https://arxiv.org/abs/1709.06560}
+\item Liu, Z., et al.\ (2025). Understanding R1-Zero-Like Training: A Critical Perspective (Dr.\ GRPO). \url{https://arxiv.org/abs/2503.20783}
+\item Popper, K.\ (1959). \emph{The Logic of Scientific Discovery}. Routledge.
+\item Rissanen, J.\ (1978). Modeling by shortest data description. \emph{Automatica}, 14(5):465--471. \url{https://doi.org/10.1016/0005-1098(78)90005-5}
+\item Schupbach, J.\ N., \& Sprenger, J.\ (2011). The Logic of Explanatory Power. \emph{Philosophy of Science}, 78(1):105--127. \url{https://doi.org/10.1086/657928}
+\item Shao, Z., et al.\ (2024). DeepSeekMath (GRPO). \url{https://arxiv.org/abs/2402.03300}
+\item Solomonoff, R.\ J.\ (1964). A Formal Theory of Inductive Inference. \emph{Information and Control}, 7(1):1--22. \url{https://doi.org/10.1016/S0019-9958(64)90223-2}
+\item Zheng, L., et al.\ (2023). Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena. NeurIPS 2023. \url{https://arxiv.org/abs/2306.05685}
+\end{itemize}
+
+\vfill
+\hrule
+\medskip
+\noindent\footnotesize\textit{AI Authorship Statement: Antigravity wrote this codebase and paper, and human cleanup and rewriting are in progress, while a human provided the exact specification that Antigravity executed.}
+\end{document}

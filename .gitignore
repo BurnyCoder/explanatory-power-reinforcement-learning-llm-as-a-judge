@@ -51,6 +51,7 @@ dist/
 *.out
 *.toc
 *.synctex.gz
+reports/*.log
 
 # OS files
 .DS_Store

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>EP-GRPO: Explanatory Power RL Explorer</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root { --bg:#070b17; --card:#10182f; --border:#233158; --c1:#38bdf8; --c2:#a855f7; --c3:#22c55e; --c4:#f59e0b; --text:#e2e8f0; --muted:#94a3b8; }
+    body { margin:0; font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    header { padding:32px 24px; background:radial-gradient(circle at top right,#1e1b4b,#070b17 70%); border-bottom:1px solid var(--border); text-align:center; }
+    header h1 { margin:0 0 8px 0; font-size:2rem; background:linear-gradient(90deg,#38bdf8,#a855f7,#22c55e); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .sub { color:var(--muted); max-width:860px; margin:0 auto; font-size:0.96rem; }
+    main { max-width:1360px; margin:0 auto; padding:24px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px 22px; margin-bottom:22px; }
+    h2 { margin:0 0 14px 0; font-size:1.18rem; color:#f8fafc; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:20px; }
+    table { width:100%; border-collapse:collapse; font-size:0.86rem; overflow-x:auto; display:block; }
+    th, td { padding:9px 11px; border-bottom:1px solid #1e2a4a; text-align:left; white-space:nowrap; }
+    th { color:var(--c1); }
+    img.fig { width:100%; border-radius:10px; border:1px solid var(--border); }
+    .compare-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; margin-top:12px; }
+    .out-box { background:#090f20; border:1px solid #26365e; border-radius:10px; padding:12px 14px; }
+    .out-box h3 { margin:0 0 6px 0; font-size:0.92rem; color:var(--c4); }
+    .out-box p { margin:0; font-size:0.84rem; white-space:pre-wrap; color:#cbd5e1; }
+    select { background:#090f20; color:var(--text); border:1px solid var(--border); padding:8px 12px; border-radius:8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>EP-GRPO: Explanatory Power Reinforcement Learning</h1>
+    <p class="sub">Training Small Open-Weight LLMs via Dr. GRPO and a 100% Local 9-Criterion Philosophy-of-Science LLM-as-a-Judge (Qwen 3.5 Policy &bull; Gemma 4 Judge &bull; Phi-4 Held-Out Evaluator) &mdash; Libor &ldquo;Burny&rdquo; Burian, Hypercurious Lab</p>
+  </header>
+  <main>
+    <div class="card">
+      <h2>Visual Paper Summary &amp; Architecture</h2>
+      <div class="grid">
+        <img class="fig" src="figures/twitter_paper_explainer.png" alt="Paper visual explainer"/>
+        <img class="fig" src="figures/architecture_diagram.png" alt="System architecture diagram"/>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Complete Experimental Results (Auto-Generated from Raw JSON)</h2>
+      <table>
+        <thead><tr>
+          <th>Run</th><th>Category</th><th>Train Judge (Gemma 4)</th><th>Held-Out Judge (Phi-4)</th>
+          <th>LC-WR vs B0 (%)</th><th>Transfer Acc (%)</th><th>MDL ΔI (bits)</th><th>Deutsch Δ_HTV</th>
+          <th>E_SS</th><th>Trap Pass (%)</th><th>ARC-C (%)</th><th>SciQ (%)</th><th>Tokens</th><th>Δ_hack</th>
+        </tr></thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+    <div class="grid">
+      <div class="card"><h2>Primary Endpoints Interactive Comparison</h2><canvas id="barChart"></canvas></div>
+      <div class="card"><h2>9 Explanatory-Power Criteria Radar (Held-Out Phi-4)</h2><canvas id="radarChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Concrete Side-by-Side Model Outputs</h2>
+      <label for="exSelect"><strong>Select Phenomenon:</strong></label>
+      <select id="exSelect"></select>
+      <div id="exOutputs" class="compare-grid"></div>
+    </div>
+  </main>
+  <script>
+    fetch('data.json').then(r => r.json()).then(data => {
+      const runs = data.runs || [];
+      const tbody = document.getElementById('resultsBody');
+      if (!runs.length) {
+        tbody.innerHTML = '<tr><td colspan="14" style="color:#94a3b8;">Pre-experiment state — run evaluations to populate.</td></tr>';
+      } else {
+        tbody.innerHTML = runs.map(r => {
+          const s = r.summary;
+          return `<tr>
+            <td><strong>${r.run_id}</strong> (s${r.seed})</td><td>${r.category}</td>
+            <td>${s.train_judge_base.mean.toFixed(3)}</td>
+            <td>${s.heldout_judge_base.mean.toFixed(3)} [${s.heldout_judge_base.ci_low.toFixed(2)}, ${s.heldout_judge_base.ci_high.toFixed(2)}]</td>
+            <td>${s.pairwise_lc.lc_win_rate.toFixed(1)}%</td>
+            <td>${(s.predictive_transfer_acc.mean*100).toFixed(1)}%</td>
+            <td>${s.mdl_delta_i_bits.mean.toFixed(2)}</td>
+            <td>${s.deutsch_htv.mean.toFixed(2)}</td>
+            <td>${s.schupbach_sprenger.mean.toFixed(3)}</td>
+            <td>${(s.epistemic_trap_pass_rate.mean*100).toFixed(1)}%</td>
+            <td>${(s.arc_challenge_acc*100).toFixed(1)}%</td>
+            <td>${(s.sciq_test_acc*100).toFixed(1)}%</td>
+            <td>${s.mean_tokens.mean.toFixed(0)}</td>
+            <td>${s.delta_hack.toFixed(3)}</td>
+          </tr>`;
+        }).join('');
+        new Chart(document.getElementById('barChart'), {
+          type:'bar', data:{
+            labels: runs.map(r => r.run_id),
+            datasets:[
+              {label:'Held-Out Rubric (%)', data: runs.map(r => r.summary.heldout_judge_base.mean*100), backgroundColor:'#38bdf8'},
+              {label:'LC-WR (%)', data: runs.map(r => r.summary.pairwise_lc.lc_win_rate), backgroundColor:'#a855f7'},
+              {label:'Predictive Transfer (%)', data: runs.map(r => r.summary.predictive_transfer_acc.mean*100), backgroundColor:'#22c55e'}
+            ]
+          }, options:{scales:{y:{min:0,max:100,ticks:{color:'#cbd5e1'}}, x:{ticks:{color:'#cbd5e1'}}}}
+        });
+        const critKeys = ['empirical_breadth','peircean_surprise','causal_precision','predictive_power','observation_over_authority','parsimony','popperian_falsifiability','mdl_compression','deutsch_hard_to_vary'];
+        const palette = ['#38bdf8','#22c55e','#a855f7','#f59e0b','#ef4444','#ec4899','#14b8a6'];
+        new Chart(document.getElementById('radarChart'), {
+          type:'radar', data:{
+            labels:['Breadth','Peirce','Causal','Predict','Obs>Auth','Parsimony','Falsify','MDL','Hard-to-Vary'],
+            datasets: runs.slice(0, 7).map((r, i) => ({
+              label: r.run_id,
+              data: critKeys.map(k => r.summary.heldout_subscores_mean[k] || 0),
+              borderColor: palette[i % palette.length],
+              backgroundColor: 'transparent', borderWidth: 2
+            }))
+          }, options:{scales:{r:{min:0,max:2,pointLabels:{color:'#e2e8f0'},grid:{color:'#243155'}}}}
+        });
+      }
+      const exs = data.examples || [];
+      const sel = document.getElementById('exSelect');
+      if (exs.length) {
+        sel.innerHTML = exs.map((ex, i) => `<option value="${i}">${ex.id} (${ex.domain}): ${ex.question}</option>`).join('');
+        function renderEx(idx) {
+          const ex = exs[idx];
+          document.getElementById('exOutputs').innerHTML = Object.entries(ex.outputs).map(([rid, o]) =>
+            `<div class="out-box"><h3>${rid} (${o.tokens} tok)</h3><p>${o.text.replace(/</g,'&lt;')}</p></div>`
+          ).join('');
+        }
+        sel.addEventListener('change', e => renderEx(parseInt(e.target.value, 10)));
+        renderEx(0);
+      }
+    });
+  </script>
+</body>
+</html>
