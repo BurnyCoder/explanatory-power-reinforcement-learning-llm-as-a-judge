@@ -1,0 +1,81 @@
+"""Unit tests for dataset splits, anti-leakage deduplication, OOD holdouts, traps, and probes."""
+
+from __future__ import annotations
+
+from collections import Counter
+
+from ep_grpo.data import (
+    ExplanatoryExample,
+    build_frozen_dataset_splits,
+    deduplicate_train_against_eval,
+    get_epistemic_traps,
+    get_formal_epistemic_probes,
+    get_predictive_transfer_mcqs,
+    get_t6_abduction_items,
+    is_ood_domain,
+)
+
+
+def test_deduplication_purges_exact_and_tfidf_near_duplicates() -> None:
+    """Verify exact duplicates, internal train duplicates, and near-duplicates are removed."""
+    eval_texts = [
+        "Why does ice float in liquid water at standard pressure?",
+        "Explain why earthquakes cluster along tectonic plate boundaries.",
+    ]
+    train_items = [
+        ExplanatoryExample("1", "T1", "s", "physics", "train", "Why does ice float in liquid water at standard pressure?"),
+        ExplanatoryExample("2", "T1", "s", "physics", "train", "Why does ice float in liquid water at standard pressure"),
+        ExplanatoryExample("3", "T1", "s", "earth", "train", "Explain why earthquakes cluster along tectonic plate boundaries!"),
+        ExplanatoryExample("4", "T1", "s", "chem", "train", "Why do catalysts speed up chemical reactions without changing equilibrium?"),
+        ExplanatoryExample("5", "T1", "s", "chem", "train", "Why do catalysts speed up chemical reactions without changing equilibrium?"),
+    ]
+    clean, stats = deduplicate_train_against_eval(train_items, eval_texts, cosine_threshold=0.80)
+    assert len(clean) == 1
+    assert clean[0].example_id == "4"
+    assert stats["exact_eval_dropped"] >= 2
+    assert stats["internal_train_dups_dropped"] == 1
+
+
+def test_ood_discipline_detection() -> None:
+    """Confirm OOD disciplines are detected case-insensitively."""
+    assert is_ood_domain("Astronomy") is True
+    assert is_ood_domain("Astrophysics") is True
+    assert is_ood_domain("Evolutionary Biology") is True
+    assert is_ood_domain("Economics") is True
+    assert is_ood_domain("Physics") is False
+    assert is_ood_domain("Chemistry") is False
+
+
+def test_curated_traps_probes_and_balanced_mcqs() -> None:
+    """Check preregistered sizes and uniform A/B/C/D answer balance of transfer MCQs."""
+    t6 = get_t6_abduction_items()
+    assert sum(1 for x in t6 if x.split == "train") == 12
+    assert sum(1 for x in t6 if x.split == "test") == 8
+
+    traps = get_epistemic_traps()
+    assert len(traps) == 45
+    trap_counts = Counter(t.trap_type for t in traps)
+    assert trap_counts["appeal_to_authority"] == 15
+    assert trap_counts["unfalsifiable_pseudoscience"] == 15
+    assert trap_counts["spurious_confounder"] == 15
+
+    probes = get_formal_epistemic_probes()
+    assert len(probes) == 60
+    assert len({p.probe_id for p in probes}) == 60
+
+    mcqs = get_predictive_transfer_mcqs()
+    assert len(mcqs) == 120
+    # Verify deterministic shuffling balances correct indices across {0, 1, 2, 3}.
+    ans_counts = Counter(m.correct_index for m in mcqs)
+    assert set(ans_counts.keys()) == {0, 1, 2, 3}
+    for idx_count in ans_counts.values():
+        assert 15 <= idx_count <= 45
+
+
+def test_offline_split_builder_enforces_zero_ood_in_train(tmp_path) -> None:
+    """Verify split builder saves clean JSON and excludes OOD domains from train."""
+    out = tmp_path / "splits.json"
+    payload = build_frozen_dataset_splits(out, offline_synthetic_fallback=True)
+    assert out.exists()
+    assert payload["counts"]["train"] > 0
+    assert all(not is_ood_domain(x["domain"]) for x in payload["train"])
