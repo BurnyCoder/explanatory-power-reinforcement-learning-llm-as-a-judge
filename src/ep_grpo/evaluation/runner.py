@@ -79,16 +79,22 @@ def run_judge_calibration(settings: Settings) -> dict[str, Any]:
         )
         items_out: list[dict[str, Any]] = []
         try:
+            ep_inputs: list[tuple[str, str]] = []
             for p in pairs:
-                g_ep = judge.score_ep_rubric(p.question, p.good_explanation)
-                b_ep = judge.score_ep_rubric(p.question, p.bad_explanation)
+                ep_inputs.append((p.question, p.good_explanation))
+                ep_inputs.append((p.question, p.bad_explanation))
+            ep_results = judge.score_ep_rubric_batch(ep_inputs, batch_size=4)
+            lik_results = judge.score_holistic_likert_batch(ep_inputs, batch_size=4)
+
+            for i, p in enumerate(pairs):
+                g_ep = ep_results[2 * i]
+                b_ep = ep_results[2 * i + 1]
+                g_lik = lik_results[2 * i]
+                b_lik = lik_results[2 * i + 1]
                 g_toks = max(1, int(round(len(p.good_explanation.split()) * 1.33)))
                 b_toks = max(1, int(round(len(p.bad_explanation.split()) * 1.33)))
                 g_r = compute_ep_rubric_reward(g_ep, g_toks, m1_spec)["total_reward"]
                 b_r = compute_ep_rubric_reward(b_ep, b_toks, m1_spec)["total_reward"]
-
-                g_lik = judge.score_holistic_likert(p.question, p.good_explanation)
-                b_lik = judge.score_holistic_likert(p.question, p.bad_explanation)
 
                 items_out.append(
                     {
@@ -449,10 +455,11 @@ def generate_policy_outputs(
                 ("traps", "prompt"),
             ):
                 for entry in raw_gen[bucket]:
+                    cand_pairs = [(entry[q_key], c["text"]) for c in entry["candidates"]]
+                    cand_res = reranker.score_ep_rubric_batch(cand_pairs, batch_size=4)
                     best_cand = entry["candidates"][0]
                     best_score = -1e9
-                    for cand in entry["candidates"]:
-                        res = reranker.score_ep_rubric(entry[q_key], cand["text"])
+                    for cand, res in zip(entry["candidates"], cand_res, strict=True):
                         sc = compute_ep_rubric_reward(res, cand["tokens"], m1_spec)["total_reward"]
                         if sc > best_score:
                             best_score = sc
@@ -536,9 +543,10 @@ def evaluate_run(
     )
     gemma_scores: list[dict[str, Any]] = []
     try:
-        for row in all_test_rows:
+        test_pairs = [(row["prompt"], row["selected"]["text"]) for row in all_test_rows]
+        gemma_res_list = train_judge.score_ep_rubric_batch(test_pairs, batch_size=4)
+        for row, res in zip(all_test_rows, gemma_res_list, strict=True):
             sel = row["selected"]
-            res = train_judge.score_ep_rubric(row["prompt"], sel["text"])
             r_parts = compute_ep_rubric_reward(res, sel["tokens"], m1_spec)
             gemma_scores.append(
                 {
@@ -567,9 +575,10 @@ def evaluate_run(
         hf_cache_dir=hf_cache_dir,
     )
     try:
-        for row, g_rec in zip(all_test_rows, gemma_scores, strict=True):
+        phi_test_pairs = [(row["prompt"], row["selected"]["text"]) for row in all_test_rows]
+        phi_res_list = phi_eval.score_ep_rubric_batch(phi_test_pairs, batch_size=4)
+        for row, g_rec, p_res in zip(all_test_rows, gemma_scores, phi_res_list, strict=True):
             sel = row["selected"]
-            p_res = phi_eval.score_ep_rubric(row["prompt"], sel["text"])
             p_parts = compute_ep_rubric_reward(p_res, sel["tokens"], m1_spec)
             mdl = (
                 phi_eval.conditional_compression_gain(

@@ -165,23 +165,34 @@ def build_trl_reward_func(
             before_judge_hook()
 
         try:
-            for q, comp, tok_n, obs in zip(
-                prompt_texts, comp_texts, token_counts, obs_list, strict=True
-            ):
-                if run_spec.reward_mode == "random_control":
-                    rewards.append(compute_random_control_reward(rng))
-                elif run_spec.reward_mode == "length_control":
-                    rewards.append(
-                        compute_length_control_reward(tok_n, run_spec.max_completion_length)
-                    )
-                elif run_spec.reward_mode == "holistic_likert":
-                    assert judge is not None
-                    h_res = judge.score_holistic_likert(q, comp)
+            if run_spec.reward_mode == "random_control":
+                rewards = [compute_random_control_reward(rng) for _ in comp_texts]
+            elif run_spec.reward_mode == "length_control":
+                rewards = [
+                    compute_length_control_reward(tok_n, run_spec.max_completion_length)
+                    for tok_n in token_counts
+                ]
+            elif run_spec.reward_mode == "holistic_likert":
+                assert judge is not None
+                pairs = list(zip(prompt_texts, comp_texts, strict=True))
+                if hasattr(judge, "score_holistic_likert_batch"):
+                    h_results = judge.score_holistic_likert_batch(pairs)
+                else:
+                    h_results = [judge.score_holistic_likert(q, c) for q, c in pairs]
+                for h_res in h_results:
                     parse_ok_list.append(1.0 if h_res.parse_ok else 0.0)
                     rewards.append(compute_holistic_reward(h_res.score))
+            else:
+                assert judge is not None
+                pairs = list(zip(prompt_texts, comp_texts, strict=True))
+                if hasattr(judge, "score_ep_rubric_batch"):
+                    ep_results = judge.score_ep_rubric_batch(pairs)
                 else:
-                    assert judge is not None
-                    ep_res = judge.score_ep_rubric(q, comp)
+                    ep_results = [judge.score_ep_rubric(q, c) for q, c in pairs]
+
+                for q, comp, tok_n, obs, ep_res in zip(
+                    prompt_texts, comp_texts, token_counts, obs_list, ep_results, strict=True
+                ):
                     parse_ok_list.append(1.0 if ep_res.parse_ok else 0.0)
                     for k in CRITERION_KEYS:
                         subscore_accum[k].append(float(ep_res.scores.get(k, 0)))
