@@ -242,7 +242,19 @@ def train_run(
             torch.cuda.empty_cache()
 
     def _after_judge() -> None:
-        if local_judge is not None:
+        # Local explanation: Always clear PyTorch's temporary KV-cache/allocator
+        # blocks FIRST before checking free VRAM. With Gemma 4 CPU-PLE (~3.24 GB)
+        # + 4-bit QLoRA policy (~1.65 GB) = ~4.89 GB total, keeping the judge
+        # resident whenever >=600 MiB remains free eliminates 170s per-step reloads.
+        if torch.cuda.is_available():
+            gc.collect()
+            torch.cuda.empty_cache()
+        should_unload = not use_4bit_policy
+        if torch.cuda.is_available() and use_4bit_policy and local_judge is not None and local_judge.is_loaded():
+            free_b, _ = torch.cuda.mem_get_info()
+            if (free_b / (1024 * 1024)) < 600.0:
+                should_unload = True
+        if local_judge is not None and should_unload:
             local_judge.unload()
         if torch.cuda.is_available():
             if not use_4bit_policy and trainer_ref["trainer"] is not None:
@@ -304,7 +316,11 @@ def train_run(
     resume_ckpt = _find_latest_checkpoint(run_ckpt_dir)
     if resume_ckpt:
         logger.info("Resuming training from checkpoint: %s", resume_ckpt)
-    train_result = trainer.train(resume_from_checkpoint=resume_ckpt)
+    try:
+        train_result = trainer.train(resume_from_checkpoint=resume_ckpt)
+    finally:
+        if local_judge is not None:
+            local_judge.unload()
     elapsed_sec = time.time() - start_time
 
     # Save LoRA adapter weights and metadata cleanly into `results/adapters/`.

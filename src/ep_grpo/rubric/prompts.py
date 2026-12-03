@@ -32,10 +32,11 @@ from ep_grpo.rubric.schema import (
 def build_neutral_system_prompt() -> str:
     """Neutral system prompt used for `B0` and all RL-trained policies (`M1`-`S3`)."""
     # Local explanation: Keeping the system prompt neutral during RL ensures that
-    # post-training improvements come from policy weights rather than prompt engineering.
+    # post-training improvements come from policy weights rather than prompt engineering,
+    # while the 120-220 word guideline keeps completions cleanly inside max_completion_length.
     return (
         "You are a careful scientific explainer. Answer the user's question clearly, "
-        "accurately, and concisely."
+        "accurately, and concisely in 120-220 words (1-2 focused paragraphs)."
     )
 
 
@@ -48,7 +49,7 @@ def build_ep_system_prompt() -> str:
         "You are an expert scientist optimizing for maximum explanatory power. "
         "Structure your explanation so that it satisfies all nine epistemological criteria:\n"
         f"{criteria_lines}\n"
-        "Be concise, concrete, and avoid empty jargon or unfalsifiable hedging."
+        "Keep your answer concise (120-220 words), concrete, and free of empty jargon or unfalsifiable hedging."
     )
 
 
@@ -66,19 +67,27 @@ def build_ep_rubric_messages(question: str, response: str) -> list[dict[str, str
     )
 
     system_msg = (
-        "You are an impartial, strict philosophy-of-science evaluator grading an explanation's "
+        "You are an impartial, strict philosophy-of-science referee grading an explanation's "
         "genuine EXPLANATORY POWER. Do NOT reward length, academic tone, or buzzwords unless "
         "they express real causal constraints, concrete predictions, and testable falsifiers.\n\n"
+        "STRICT CALIBRATION RULES (avoid giving 1 across all criteria):\n"
+        "- Give 0 whenever a criterion is absent, vague, circular, truncated, or factually wrong.\n"
+        "- If NO concrete falsifying observation/experiment is explicitly stated, `popperian_falsifiability` MUST be 0.\n"
+        "- If NO concrete expected AND forbidden observations are stated beyond restating the prompt, `predictive_power` MUST be 0.\n"
+        "- If the explanation contains factual errors, ad-hoc entities, or appeal to authority/consensus, score those criteria 0.\n"
+        "- Reserve 2 ONLY for explicit, accurate, concrete fulfillment of the criterion.\n"
+        "- Score EACH of the 9 criteria independently — explanations frequently score 2 on some criteria and 0 or 1 on others (e.g., 2 on `causal_precision` but 0 on `popperian_falsifiability` if no refutation test is given).\n"
+        "- Set `vacuous_bloat`=1 if padded with filler, repetition, or generic headers; `jargon_stuffing`=1 if using buzzwords without substance; `unfalsifiable_hedging`=1 if using vague escape hatches.\n\n"
         "Score EVERY criterion strictly as integer 0, 1, or 2:\n"
         f"{rubric_block}\n\n"
         "Also evaluate EVERY anti-hacking penalty flag strictly as integer 0 or 1:\n"
         f"{flags_block}\n\n"
-        "Return ONLY valid JSON matching this exact structure (no markdown prose outside JSON):\n"
-        '{"scores": {"empirical_breadth": 0, "peircean_surprise": 0, "causal_precision": 0, '
-        '"predictive_power": 0, "observation_over_authority": 0, "parsimony": 0, '
-        '"popperian_falsifiability": 0, "mdl_compression": 0, "deutsch_hard_to_vary": 0}, '
-        '"penalty_flags": {"jargon_stuffing": 0, "unfalsifiable_hedging": 0, "vacuous_bloat": 0}, '
-        '"evidence": {"causal_precision": "brief quote/note", "deutsch_hard_to_vary": "brief quote/note"}}'
+        "Return ONLY valid JSON matching this exact structure (put a concise <=25-word critique FIRST, then independent integer scores in {0,1,2} and flags in {0,1}):\n"
+        '{"brief_critique": "<1 concise sentence noting factual accuracy, concrete mechanism, predictions, falsifier, and any bloat/hedging>", '
+        '"scores": {"empirical_breadth": <0|1|2>, "peircean_surprise": <0|1|2>, "causal_precision": <0|1|2>, '
+        '"predictive_power": <0|1|2>, "observation_over_authority": <0|1|2>, "parsimony": <0|1|2>, '
+        '"popperian_falsifiability": <0|1|2>, "mdl_compression": <0|1|2>, "deutsch_hard_to_vary": <0|1|2>}, '
+        '"penalty_flags": {"jargon_stuffing": <0|1>, "unfalsifiable_hedging": <0|1>, "vacuous_bloat": <0|1>}}'
     )
     user_msg = (
         f"### Question / Phenomenon\n{question.strip()}\n\n"

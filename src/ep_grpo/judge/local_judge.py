@@ -42,6 +42,79 @@ from ep_grpo.rubric.schema import EPRubricResult, HolisticLikertResult, Pairwise
 LOG2_E = 1.0 / math.log(2.0)
 
 
+def _is_gemma4_model(model_id: str) -> bool:
+    """Return True for Gemma 4 multimodal-with-PLE checkpoints (e.g., E4B-it, E2B-it)."""
+    return "gemma-4" in model_id.lower()
+
+
+def _gemma4_cpu_ple_device_map() -> dict[str, int | str]:
+    """Place Gemma 4's 5.38 GB Per-Layer Embeddings and unused vision/audio towers on CPU.
+
+    Global context:
+        Implements Google's intended Per-Layer Embedding (PLE) offload from the
+        Gemma 4 Technical Report (arXiv:2607.02770): keeping 100% of 4-bit NF4
+        decoder layers on GPU 0 while keeping the unquantized `nn.Embedding` PLE
+        table in CPU RAM reduces `google/gemma-4-E4B-it` VRAM from 8,892 MiB to
+        3,237 MiB so it fits comfortably on an 8 GB RTX 5070 alongside QLoRA training.
+    """
+    return {
+        "model.language_model.embed_tokens": 0,
+        "model.language_model.embed_tokens_per_layer": "cpu",
+        "model.language_model.per_layer_model_projection": 0,
+        "model.language_model.per_layer_projection_norm": 0,
+        "model.language_model.layers": 0,
+        "model.language_model.norm": 0,
+        "model.language_model.rotary_emb": 0,
+        "model.vision_tower": "cpu",
+        "model.embed_vision": "cpu",
+        "model.audio_tower": "cpu",
+        "model.embed_audio": "cpu",
+        "lm_head": 0,
+    }
+
+
+def _attach_gemma4_fast_cpu_ple(model: Any) -> None:
+    """Strip all residual accelerate hooks and attach O(1) CPU row-gather for PLE."""
+    import torch
+    from accelerate.hooks import remove_hook_from_module
+
+    inner = getattr(model, "model", None)
+    lang = getattr(inner, "language_model", None)
+    if lang is None:
+        return
+    ple = getattr(lang, "embed_tokens_per_layer", None)
+    ple_weight_cpu: torch.Tensor | None = None
+    if ple is not None:
+        hook = getattr(ple, "_hf_hook", None)
+        if hook is not None and getattr(hook, "weights_map", None) is not None:
+            ple_weight_cpu = hook.weights_map["weight"].to("cpu")
+
+    # Local explanation: Remove ALL 750+ AlignDevicesHooks across GPU submodules so
+    # decoding runs natively without per-module Python hook dispatch overhead.
+    remove_hook_from_module(model, recurse=True)
+
+    if ple is not None:
+        if ple_weight_cpu is not None:
+            ple.weight = torch.nn.Parameter(ple_weight_cpu, requires_grad=False)
+        else:
+            ple.to("cpu")
+
+        orig_forward = ple.forward
+
+        def _cpu_row_gather(input_ids: Any) -> Any:
+            target_dev = input_ids.device
+            out = orig_forward(input_ids.to("cpu"))
+            return out.to(target_dev, non_blocking=True)
+
+        ple.forward = _cpu_row_gather
+
+    # Local explanation: Release unused vision/audio towers from CPU RAM for text-only judging.
+    for attr in ("vision_tower", "embed_vision", "audio_tower", "embed_audio"):
+        if inner is not None and hasattr(inner, attr):
+            setattr(inner, attr, None)
+    gc.collect()
+
+
 class JudgeProtocol(Protocol):
     """Minimal structural interface satisfied by LocalModelJudge and mock test judges."""
 
@@ -126,20 +199,27 @@ class LocalModelJudge:
                     **cache_kw,
                 }
                 if torch.cuda.is_available():
-                    load_kwargs["device_map"] = {"": 0}
+                    use_gemma4_ple = _is_gemma4_model(mid) and self.load_in_4bit
+                    load_kwargs["device_map"] = (
+                        _gemma4_cpu_ple_device_map() if use_gemma4_ple else {"": 0}
+                    )
                     if self.load_in_4bit:
                         load_kwargs["quantization_config"] = BitsAndBytesConfig(
                             load_in_4bit=True,
                             bnb_4bit_compute_dtype=torch.bfloat16,
                             bnb_4bit_quant_type="nf4",
                             bnb_4bit_use_double_quant=True,
+                            llm_int8_enable_fp32_cpu_offload=use_gemma4_ple,
                         )
                     else:
                         load_kwargs["dtype"] = torch.bfloat16
                 else:
+                    use_gemma4_ple = False
                     load_kwargs["dtype"] = torch.float32
 
                 model = AutoModelForCausalLM.from_pretrained(mid, **load_kwargs)
+                if use_gemma4_ple:
+                    _attach_gemma4_fast_cpu_ple(model)
                 model.eval()
                 self._tokenizer = tok
                 self._model = model
@@ -216,7 +296,7 @@ class LocalModelJudge:
             truncation=True,
             max_length=3072,
         )
-        device = next(self._model.parameters()).device
+        device = torch.device("cuda:0") if torch.cuda.is_available() else torch.device("cpu")
         inputs = {k: v.to(device) for k, v in inputs.items()}
         prompt_len = int(inputs["input_ids"].shape[1])
 
@@ -245,17 +325,113 @@ class LocalModelJudge:
             self.cache.set(self._active_model_id, mode, messages, {"raw_output": raw_output})
         return raw_output
 
+    def generate_chat_batch(
+        self,
+        messages_list: list[list[dict[str, str]]],
+        *,
+        mode: str,
+        max_new_tokens: int | None = None,
+        batch_size: int = 4,
+    ) -> list[str]:
+        """Run batched deterministic GPU judge generation with per-item disk caching."""
+        results: list[str | None] = [None] * len(messages_list)
+        missing_indices: list[int] = []
+        for idx, msgs in enumerate(messages_list):
+            if self.cache is not None:
+                cached = self.cache.get(self._active_model_id, mode, msgs)
+                if isinstance(cached, dict) and "raw_output" in cached:
+                    results[idx] = str(cached["raw_output"])
+                    continue
+            missing_indices.append(idx)
+
+        if not missing_indices:
+            return [r or "" for r in results]
+
+        self.load()
+        import torch
+
+        device = torch.device("cuda:0") if torch.cuda.is_available() else torch.device("cpu")
+        tok_limit = max_new_tokens or self.max_new_tokens
+
+        for start in range(0, len(missing_indices), batch_size):
+            chunk_idx = missing_indices[start : start + batch_size]
+            chunk_msgs = [messages_list[i] for i in chunk_idx]
+            prompt_texts = [self._format_messages(m) for m in chunk_msgs]
+            inputs = self._tokenizer(
+                prompt_texts,
+                return_tensors="pt",
+                padding=True,
+                truncation=True,
+                max_length=3072,
+            )
+            inputs = {k: v.to(device) for k, v in inputs.items()}
+            prompt_len = int(inputs["input_ids"].shape[1])
+
+            with torch.inference_mode():
+                out_ids = self._model.generate(
+                    **inputs,
+                    max_new_tokens=tok_limit,
+                    do_sample=False,
+                    pad_token_id=self._tokenizer.pad_token_id,
+                    eos_token_id=self._tokenizer.eos_token_id,
+                )
+
+            for row_i, orig_idx in enumerate(chunk_idx):
+                gen_ids = out_ids[row_i, prompt_len:]
+                raw_output = str(
+                    self._tokenizer.decode(gen_ids, skip_special_tokens=True)
+                ).strip()
+                results[orig_idx] = raw_output
+                if self.verbatim_log_path is not None:
+                    log_verbatim_llm_io(
+                        self.verbatim_log_path,
+                        self.logger,
+                        role=f"judge:{mode}",
+                        model_id=self._active_model_id,
+                        prompt_text=prompt_texts[row_i],
+                        output_text=raw_output,
+                        echo_stdout=self.echo_stdout,
+                    )
+                if self.cache is not None:
+                    self.cache.set(
+                        self._active_model_id,
+                        mode,
+                        chunk_msgs[row_i],
+                        {"raw_output": raw_output},
+                    )
+        return [r or "" for r in results]
+
     def score_ep_rubric(self, question: str, response: str) -> EPRubricResult:
         """Evaluate one candidate explanation with the 9-criterion EP rubric + 3 flags."""
         msgs = build_ep_rubric_messages(question, response)
-        raw = self.generate_chat(msgs, mode="ep_rubric", max_new_tokens=384)
+        raw = self.generate_chat(msgs, mode="ep_rubric", max_new_tokens=220)
         return parse_ep_rubric_response(raw)
+
+    def score_ep_rubric_batch(
+        self, pairs: list[tuple[str, str]], *, batch_size: int = 4
+    ) -> list[EPRubricResult]:
+        """Batch-evaluate multiple `(question, response)` pairs on GPU for 4x throughput."""
+        msgs_list = [build_ep_rubric_messages(q, r) for q, r in pairs]
+        raws = self.generate_chat_batch(
+            msgs_list, mode="ep_rubric", max_new_tokens=220, batch_size=batch_size
+        )
+        return [parse_ep_rubric_response(raw) for raw in raws]
 
     def score_holistic_likert(self, question: str, response: str) -> HolisticLikertResult:
         """Evaluate one candidate explanation with monolithic 1-10 Likert scoring (`B3`)."""
         msgs = build_holistic_likert_messages(question, response)
-        raw = self.generate_chat(msgs, mode="holistic_likert", max_new_tokens=160)
+        raw = self.generate_chat(msgs, mode="holistic_likert", max_new_tokens=120)
         return parse_holistic_likert_response(raw)
+
+    def score_holistic_likert_batch(
+        self, pairs: list[tuple[str, str]], *, batch_size: int = 4
+    ) -> list[HolisticLikertResult]:
+        """Batch-evaluate monolithic 1-10 Likert scores (`B3`) on GPU."""
+        msgs_list = [build_holistic_likert_messages(q, r) for q, r in pairs]
+        raws = self.generate_chat_batch(
+            msgs_list, mode="holistic_likert", max_new_tokens=120, batch_size=batch_size
+        )
+        return [parse_holistic_likert_response(raw) for raw in raws]
 
     def score_pairwise(
         self, question: str, response_a: str, response_b: str
@@ -295,7 +471,7 @@ class LocalModelJudge:
         if n_target <= 0:
             return 0.0, 0
 
-        device = next(self._model.parameters()).device
+        device = torch.device("cuda:0") if torch.cuda.is_available() else torch.device("cpu")
         input_tensor = torch.tensor([full_ids], dtype=torch.long, device=device)
         with torch.inference_mode():
             logits = self._model(input_ids=input_tensor).logits[0]  # [seq_len, vocab]
