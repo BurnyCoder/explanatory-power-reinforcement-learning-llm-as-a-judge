@@ -273,6 +273,13 @@ class LocalModelJudge:
             except Exception:
                 return "\n\n".join(f"{m['role'].upper()}: {m['content']}" for m in messages) + "\n\nASSISTANT:"
 
+    def _eos_token_ids(self) -> Any:
+        """Return model generation_config EOS IDs (e.g., Phi-4 `<|end|>`) for clean stopping."""
+        gen_cfg = getattr(self._model, "generation_config", None)
+        if gen_cfg is not None and getattr(gen_cfg, "eos_token_id", None) is not None:
+            return gen_cfg.eos_token_id
+        return self._tokenizer.eos_token_id
+
     def generate_chat(
         self,
         messages: list[dict[str, str]],
@@ -306,7 +313,7 @@ class LocalModelJudge:
                 max_new_tokens=max_new_tokens or self.max_new_tokens,
                 do_sample=False,
                 pad_token_id=self._tokenizer.pad_token_id,
-                eos_token_id=self._tokenizer.eos_token_id,
+                eos_token_id=self._eos_token_ids(),
             )
         gen_ids = out_ids[0, prompt_len:]
         raw_output = str(self._tokenizer.decode(gen_ids, skip_special_tokens=True)).strip()
@@ -373,7 +380,7 @@ class LocalModelJudge:
                     max_new_tokens=tok_limit,
                     do_sample=False,
                     pad_token_id=self._tokenizer.pad_token_id,
-                    eos_token_id=self._tokenizer.eos_token_id,
+                    eos_token_id=self._eos_token_ids(),
                 )
 
             for row_i, orig_idx in enumerate(chunk_idx):
@@ -438,9 +445,20 @@ class LocalModelJudge:
     ) -> PairwiseResult:
         """Run one blind pairwise comparison between two anonymous explanations."""
         msgs = build_pairwise_blind_messages(question, response_a, response_b)
-        budget = 512 if self.enable_thinking else 180
+        budget = 640 if self.enable_thinking else 180
         raw = self.generate_chat(msgs, mode="pairwise", max_new_tokens=budget)
         return parse_pairwise_response(raw)
+
+    def score_pairwise_batch(
+        self, triples: list[tuple[str, str, str]], *, batch_size: int = 4
+    ) -> list[PairwiseResult]:
+        """Batch-evaluate blind pairwise comparisons on GPU for 4x throughput."""
+        msgs_list = [build_pairwise_blind_messages(q, a, b) for q, a, b in triples]
+        budget = 640 if self.enable_thinking else 180
+        raws = self.generate_chat_batch(
+            msgs_list, mode="pairwise", max_new_tokens=budget, batch_size=batch_size
+        )
+        return [parse_pairwise_response(raw) for raw in raws]
 
     def conditional_log2_prob(self, context_text: str, target_text: str) -> tuple[float, int]:
         """Compute exact log2 P(target_text | context_text) and target token count.

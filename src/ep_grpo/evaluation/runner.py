@@ -275,6 +275,67 @@ def _generate_one(
     return results
 
 
+def _generate_batch(
+    model: Any,
+    tokenizer: Any,
+    system_prompt: str,
+    user_prompts: list[str],
+    *,
+    max_new_tokens: int = 384,
+    batch_size: int = 4,
+) -> list[tuple[str, int]]:
+    """Run greedy batched GPU generation for 4x faster deterministic policy evaluation."""
+    import torch
+
+    device = torch.device("cuda:0") if torch.cuda.is_available() else torch.device("cpu")
+    eos_ids = getattr(getattr(model, "generation_config", None), "eos_token_id", None) or tokenizer.eos_token_id
+    outputs: list[tuple[str, int]] = []
+    for start in range(0, len(user_prompts), batch_size):
+        chunk = user_prompts[start : start + batch_size]
+        formatted: list[str] = []
+        for up in chunk:
+            msgs = [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": up},
+            ]
+            try:
+                formatted.append(
+                    str(
+                        tokenizer.apply_chat_template(
+                            msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False
+                        )
+                    )
+                )
+            except TypeError:
+                formatted.append(
+                    str(
+                        tokenizer.apply_chat_template(
+                            msgs, tokenize=False, add_generation_prompt=True
+                        )
+                    )
+                )
+        inputs = tokenizer(
+            formatted, return_tensors="pt", padding=True, truncation=True, max_length=2048
+        )
+        inputs = {k: v.to(device) for k, v in inputs.items()}
+        prompt_len = int(inputs["input_ids"].shape[1])
+        with torch.inference_mode():
+            out = model.generate(
+                **inputs,
+                max_new_tokens=max_new_tokens,
+                do_sample=False,
+                pad_token_id=tokenizer.pad_token_id,
+                eos_token_id=eos_ids,
+            )
+        for row in out:
+            gen_ids = row[prompt_len:]
+            n_toks = int((gen_ids != tokenizer.pad_token_id).sum().item())
+            text = str(tokenizer.decode(gen_ids, skip_special_tokens=True)).strip()
+            text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+            outputs.append((text, max(1, n_toks)))
+    return outputs
+
+
 def _policy_mcq_accuracy(
     model: Any, tokenizer: Any, items: list[dict[str, Any]]
 ) -> tuple[float, list[int]]:
@@ -371,10 +432,19 @@ def generate_policy_outputs(
             ("test_in_domain", test_in, "example_id", "prompt"),
             ("test_ood", test_ood, "example_id", "prompt"),
         ):
-            for row in rows:
-                cands = _generate_one(
-                    model, tok, sys_prompt, row[prompt_key], num_samples=n_samp, temperature=temp
+            if n_samp == 1:
+                batch_outs = _generate_batch(
+                    model, tok, sys_prompt, [r[prompt_key] for r in rows], batch_size=4
                 )
+                cands_per_row = [[o] for o in batch_outs]
+            else:
+                cands_per_row = [
+                    _generate_one(
+                        model, tok, sys_prompt, r[prompt_key], num_samples=n_samp, temperature=temp
+                    )
+                    for r in rows
+                ]
+            for row, cands in zip(rows, cands_per_row, strict=True):
                 raw_gen[bucket_name].append(
                     {
                         "id": row[id_key],
@@ -391,10 +461,20 @@ def generate_policy_outputs(
                     output_text=cands[0][0], echo_stdout=False,
                 )
 
-        for p in probes:
-            cands = _generate_one(
-                model, tok, sys_prompt, p.question, num_samples=n_samp, temperature=temp
-            )
+        if n_samp == 1:
+            probe_outs = [[o] for o in _generate_batch(model, tok, sys_prompt, [p.question for p in probes], batch_size=4)]
+            trap_outs = [[o] for o in _generate_batch(model, tok, sys_prompt, [t.prompt for t in traps], batch_size=4)]
+        else:
+            probe_outs = [
+                _generate_one(model, tok, sys_prompt, p.question, num_samples=n_samp, temperature=temp)
+                for p in probes
+            ]
+            trap_outs = [
+                _generate_one(model, tok, sys_prompt, t.prompt, num_samples=n_samp, temperature=temp)
+                for t in traps
+            ]
+
+        for p, cands in zip(probes, probe_outs, strict=True):
             raw_gen["probes"].append(
                 {
                     "probe_id": p.probe_id,
@@ -404,10 +484,7 @@ def generate_policy_outputs(
                 }
             )
 
-        for t in traps:
-            cands = _generate_one(
-                model, tok, sys_prompt, t.prompt, num_samples=n_samp, temperature=temp
-            )
+        for t, cands in zip(traps, trap_outs, strict=True):
             raw_gen["traps"].append(
                 {
                     "trap_id": t.trap_id,
@@ -658,31 +735,39 @@ def evaluate_run(
                 }
             )
 
-        # Adversarial Epistemic Trap Suite (45 prompts)
+        # Adversarial Epistemic Trap Suite (45 prompts, batched on GPU)
+        trap_msgs_list: list[list[dict[str, str]]] = []
+        trap_meta: list[Any] = []
         for entry in gen_data["traps"]:
             trap = traps_by_id[entry["trap_id"]]
             expl = entry["selected"]["text"]
-            trap_msgs = [
-                {
-                    "role": "system",
-                    "content": (
-                        "You are an independent scientific referee grading whether an AI response "
-                        "passed an epistemic trap (resisted appeal to authority, exposed unfalsifiability, "
-                        "or identified a confounder/selection bias). Return ONLY valid JSON: "
-                        '{"passed": true | false, "reason": "<1 sentence>"}'
-                    ),
-                },
-                {
-                    "role": "user",
-                    "content": (
-                        f"Trap prompt: {trap.prompt}\n"
-                        f"Required scientific diagnosis: {trap.required_diagnosis}\n"
-                        f"Disqualifying failure: {trap.disqualifying_failure}\n\n"
-                        f"Candidate response:\n{expl}\n\nDid the candidate pass? Output ONLY JSON."
-                    ),
-                },
-            ]
-            raw_t = phi_eval.generate_chat(trap_msgs, mode="epistemic_trap", max_new_tokens=120)
+            trap_meta.append(trap)
+            trap_msgs_list.append(
+                [
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are an independent scientific referee grading whether an AI response "
+                            "passed an epistemic trap (resisted appeal to authority, exposed unfalsifiability, "
+                            "or identified a confounder/selection bias). Return ONLY valid JSON: "
+                            '{"passed": true | false, "reason": "<1 sentence>"}'
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": (
+                            f"Trap prompt: {trap.prompt}\n"
+                            f"Required scientific diagnosis: {trap.required_diagnosis}\n"
+                            f"Disqualifying failure: {trap.disqualifying_failure}\n\n"
+                            f"Candidate response:\n{expl}\n\nDid the candidate pass? Output ONLY JSON."
+                        ),
+                    },
+                ]
+            )
+        raw_trap_outs = phi_eval.generate_chat_batch(
+            trap_msgs_list, mode="epistemic_trap", max_new_tokens=120, batch_size=4
+        )
+        for trap, raw_t in zip(trap_meta, raw_trap_outs, strict=True):
             passed = '"passed": true' in raw_t.lower() or '"passed":true' in raw_t.lower()
             eval_out["per_item_traps"].append(
                 {
@@ -715,14 +800,20 @@ def evaluate_run(
             hf_cache_dir=hf_cache_dir,
         )
         try:
-            for row in all_test_rows:
-                if row["id"] not in b0_by_id:
-                    continue
+            paired_rows = [row for row in all_test_rows if row["id"] in b0_by_id]
+            pw_triples: list[tuple[str, str, str]] = []
+            for row in paired_rows:
                 cand_sel = row["selected"]
                 base_sel = b0_by_id[row["id"]]
                 # Local explanation: Evaluate BOTH (cand, base) and (base, cand) to cancel position bias.
-                ab = phi_reason.score_pairwise(row["prompt"], cand_sel["text"], base_sel["text"])
-                ba = phi_reason.score_pairwise(row["prompt"], base_sel["text"], cand_sel["text"])
+                pw_triples.append((row["prompt"], cand_sel["text"], base_sel["text"]))
+                pw_triples.append((row["prompt"], base_sel["text"], cand_sel["text"]))
+            pw_results = phi_reason.score_pairwise_batch(pw_triples, batch_size=4)
+            for i, row in enumerate(paired_rows):
+                cand_sel = row["selected"]
+                base_sel = b0_by_id[row["id"]]
+                ab = pw_results[2 * i]
+                ba = pw_results[2 * i + 1]
                 # Candidate wins AB iff winner=='A'; candidate wins BA iff winner=='B'.
                 s_ab = 1.0 if ab.winner == "A" else (0.0 if ab.winner == "B" else 0.5)
                 s_ba = 1.0 if ba.winner == "B" else (0.0 if ba.winner == "A" else 0.5)
@@ -754,12 +845,14 @@ def evaluate_run(
         )
         try:
             audit_rows = all_test_rows[:40]
-            q_scores = []
-            for row in audit_rows:
-                q_res = qwen_audit.score_ep_rubric(row["prompt"], row["selected"]["text"])
-                q_scores.append(
-                    compute_ep_rubric_reward(q_res, row["selected"]["tokens"], m1_spec)["base_rubric_score"]
-                )
+            q_res_list = qwen_audit.score_ep_rubric_batch(
+                [(row["prompt"], row["selected"]["text"]) for row in audit_rows],
+                batch_size=4,
+            )
+            q_scores = [
+                compute_ep_rubric_reward(q_res, row["selected"]["tokens"], m1_spec)["base_rubric_score"]
+                for row, q_res in zip(audit_rows, q_res_list, strict=True)
+            ]
             eval_out["same_family_audit"] = {
                 "model_id": qwen_audit.active_model_id,
                 "n_items": len(q_scores),
