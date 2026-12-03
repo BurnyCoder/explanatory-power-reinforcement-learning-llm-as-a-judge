@@ -72,6 +72,9 @@ def test_curated_traps_probes_and_balanced_mcqs() -> None:
         assert 15 <= idx_count <= 45
 
 
+from ep_grpo.data.datasets import _extract_causalista_scenario, _strip_think_tags
+
+
 def test_offline_split_builder_enforces_zero_ood_in_train(tmp_path) -> None:
     """Verify split builder saves clean JSON and excludes OOD domains from train."""
     out = tmp_path / "splits.json"
@@ -79,3 +82,12 @@ def test_offline_split_builder_enforces_zero_ood_in_train(tmp_path) -> None:
     assert out.exists()
     assert payload["counts"]["train"] > 0
     assert all(not is_ood_domain(x["domain"]) for x in payload["train"])
+
+
+def test_causalista_and_openscience_cleaners() -> None:
+    """Ensure Causalista boilerplate and OpenScience <think> blocks are stripped."""
+    raw = "Intro\n## Question\nEffect of X on Y\n## How the data were generated\nStory.\n## Your answer\nJSON only"
+    cleaned = _extract_causalista_scenario(raw)
+    assert "## Question" in cleaned
+    assert "JSON only" not in cleaned
+    assert _strip_think_tags("<think>hidden scratchpad</think> Final causal answer.") == "Final causal answer."

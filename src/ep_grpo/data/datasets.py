@@ -75,10 +75,46 @@ def text_sha256(text: str) -> str:
     return hashlib.sha256(normalize_text(text).encode("utf-8")).hexdigest()
 
 
+# Local explanation: Keywords identifying evolutionary biology prompts inside
+# ELI-Why's broader "biology" discipline so all three preregistered OOD
+# disciplines (astronomy, economics, evolutionary biology) are held out cleanly.
+_EVOBIO_KEYWORDS: tuple[str, ...] = (
+    "evolution",
+    "evolve",
+    "natural selection",
+    "darwin",
+    "speciation",
+    "phylogen",
+    "common ancestor",
+    "adaptation",
+    "adaptive",
+    "fossil",
+    "extinct",
+    "vestigial",
+    "homologous",
+    "sexual selection",
+    "survival of the fittest",
+)
+
+
 def is_ood_domain(domain: str) -> bool:
     """Return True if a discipline belongs to the strictly held-out OOD partition."""
     low = domain.strip().lower()
     return any(ood in low for ood in OOD_DISCIPLINES)
+
+
+def _strip_think_tags(text: str) -> str:
+    """Remove `<think>...</think>` chains before storing hidden observations."""
+    cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _extract_causalista_scenario(raw_prompt: str) -> str:
+    """Extract the compact causal graph story from Causalista Worlds without JSON boilerplate."""
+    start = raw_prompt.find("## Question")
+    end = raw_prompt.find("## Your answer")
+    core = raw_prompt[start:end].strip() if start != -1 and end != -1 and end > start else raw_prompt[:1400].strip()
+    return f"{core}\n\nExplain the causal roles, identifiability, adjustment set, assumptions, and falsifying evidence."
 
 
 def deduplicate_train_against_eval(
@@ -220,16 +256,24 @@ def build_frozen_dataset_splits(
         else:
             t6_test_in.append(ex)
 
+    t4_train_direct: list[ExplanatoryExample] = []
+    t4_val_direct: list[ExplanatoryExample] = []
+    t4_test_direct: list[ExplanatoryExample] = []
+
     if not offline_synthetic_fallback:
         # T1: ELI-Why open-ended "Why" questions (MIT)
         try:
             eli_rows = _safe_load_hf_dataset("INK-USC/eli-why-only-questions", split="train")
             rng.shuffle(eli_rows)
-            for idx, row in enumerate(eli_rows[:3500]):
+            for idx, row in enumerate(eli_rows[:6000]):
                 q = str(row.get("Question") or row.get("question") or "").strip()
                 disc = str(row.get("Discipline") or row.get("discipline") or row.get("Domain") or "general_science").strip().lower()
                 if len(q) < 12:
                     continue
+                # Route evolutionary biology questions out of training into strict OOD holdout.
+                q_low = q.lower()
+                if disc == "biology" and any(kw in q_low for kw in _EVOBIO_KEYWORDS):
+                    disc = "evolutionary biology"
                 ex = ExplanatoryExample(
                     example_id=f"t1_eli_{idx:05d}",
                     task_family="T1",
@@ -324,45 +368,74 @@ def build_frozen_dataset_splits(
         except Exception as exc:
             logger.warning("Dataset load warning: %s", exc)
 
-        # T4: Causalista Worlds (Apache-2.0 causal graph stories)
+        # T4: Causalista Worlds (Apache-2.0 causal graph stories, English subset)
+        # Local explanation: Split strictly by scenario world (`theory`) so train,
+        # val, and test_in_domain share ZERO story templates or domain vocabulary.
+        t4_train_worlds = {"telecom", "software", "varejo", "rh"}
+        t4_val_worlds = {"educacao"}
+        t4_test_worlds = {"banco"}
         try:
             causal_rows = _safe_load_hf_dataset(
-                "coppead/causalista-worlds", split="train", max_rows=350
+                "coppead/causalista-worlds", split="train", max_rows=20000
             )
+            per_world_counts: dict[str, int] = {}
             for idx, row in enumerate(causal_rows):
-                story = str(row.get("prompt") or row.get("story") or row.get("question") or "").strip()
-                ans = str(row.get("answer") or row.get("adjustment_set") or row.get("solution") or "").strip()
-                if len(story) < 30 or len(story) > 1600:
+                if str(row.get("language", "")).strip().lower() != "en":
                     continue
-                in_domain_pool.append(
-                    ExplanatoryExample(
-                        example_id=f"t4_causal_{idx:05d}",
-                        task_family="T4",
-                        source_dataset="coppead/causalista-worlds",
-                        domain="causal_inference",
-                        split="pool",
-                        prompt=story,
-                        hidden_observations=f"Ground-truth causal identification: {ans}" if ans else "",
-                    )
+                theory = str(row.get("theory", "")).strip().lower()
+                cap = 90 if theory in t4_train_worlds else 30
+                if per_world_counts.get(theory, 0) >= cap:
+                    continue
+                raw_story = str(row.get("prompt") or row.get("story") or row.get("question") or "").strip()
+                ans = str(row.get("answer") or row.get("adjustment_set") or row.get("solution") or "").strip()
+                if len(raw_story) < 80:
+                    continue
+                story = _extract_causalista_scenario(raw_story)
+                ex = ExplanatoryExample(
+                    example_id=f"t4_{theory}_{idx:05d}",
+                    task_family="T4",
+                    source_dataset=f"coppead/causalista-worlds:{theory}",
+                    domain=f"causal_{theory}",
+                    split="pool",
+                    prompt=story,
+                    hidden_observations=f"Ground-truth causal identification: {ans[:600]}" if ans else "",
                 )
+                per_world_counts[theory] = per_world_counts.get(theory, 0) + 1
+                if theory in t4_train_worlds:
+                    t4_train_direct.append(ex)
+                elif theory in t4_val_worlds:
+                    t4_val_direct.append(ex)
+                elif theory in t4_test_worlds:
+                    t4_test_direct.append(ex)
+                if (
+                    sum(per_world_counts.get(w, 0) for w in t4_train_worlds) >= 360
+                    and per_world_counts.get("educacao", 0) >= 24
+                    and per_world_counts.get("banco", 0) >= 24
+                ):
+                    break
         except Exception as exc:
             logger.warning("Dataset load warning: %s", exc)
 
         # T5: NVIDIA OpenScience (CC-BY-4.0 advanced STEM subset)
         try:
             os_rows = _safe_load_hf_dataset(
-                "nvidia/OpenScience", split="train", max_rows=400
+                "nvidia/OpenScience", name="OS-Q3-235B-4", split="train", max_rows=600
             )
             for idx, row in enumerate(os_rows):
                 q = str(row.get("input") or row.get("question") or row.get("problem") or "").strip()
-                ans = str(row.get("output") or row.get("answer") or row.get("expected_answer") or "").strip()
+                raw_ans = str(row.get("output") or row.get("answer") or row.get("expected_answer") or "").strip()
+                ans = _strip_think_tags(raw_ans)
                 if len(q) < 25 or len(q) > 1200:
+                    continue
+                q_low = q.lower()
+                # Local explanation: Exclude items mentioning OOD disciplines from T5 training pool.
+                if any(kw in q_low for kw in ("astronomy", "astrophysics", "exoplanet", "galaxy", "evolution", "natural selection", "macroeconomics", "microeconomics")):
                     continue
                 in_domain_pool.append(
                     ExplanatoryExample(
                         example_id=f"t5_opensci_{idx:05d}",
                         task_family="T5",
-                        source_dataset="nvidia/OpenScience",
+                        source_dataset="nvidia/OpenScience:OS-Q3-235B-4",
                         domain="advanced_stem",
                         split="pool",
                         prompt=f"Give a mechanistic, falsifiable scientific explanation for: {q}",
@@ -379,31 +452,65 @@ def build_frozen_dataset_splits(
         by_family.setdefault(item.task_family, []).append(item)
     for fam_items in by_family.values():
         rng.shuffle(fam_items)
-    rng.shuffle(ood_pool)
 
-    # Assemble test_ood strictly from OOD disciplines + OOD T6 test items.
-    test_ood: list[ExplanatoryExample] = list(t6_test_ood)
+    # Assemble test_ood balanced across all available OOD disciplines + OOD T6 items.
+    ood_by_dom: dict[str, list[ExplanatoryExample]] = {}
     for item in ood_pool:
-        if len(test_ood) >= test_ood_size:
-            break
-        test_ood.append(
-            ExplanatoryExample(**{**asdict(item), "split": "test_ood"})
-        )
+        ood_by_dom.setdefault(item.domain, []).append(item)
+    for dom_items in ood_by_dom.values():
+        rng.shuffle(dom_items)
+    test_ood: list[ExplanatoryExample] = list(t6_test_ood)
+    ood_doms = sorted(ood_by_dom.keys())
+    if ood_doms:
+        idx_map = {d: 0 for d in ood_doms}
+        while len(test_ood) < test_ood_size:
+            progressed = False
+            for d in ood_doms:
+                if idx_map[d] < len(ood_by_dom[d]) and len(test_ood) < test_ood_size:
+                    item = ood_by_dom[d][idx_map[d]]
+                    idx_map[d] += 1
+                    test_ood.append(
+                        ExplanatoryExample(**{**asdict(item), "split": "test_ood"})
+                    )
+                    progressed = True
+            if not progressed:
+                break
 
     # Assemble test_in_domain and val stratified across task families.
+    rng.shuffle(t4_train_direct)
+    rng.shuffle(t4_val_direct)
+    rng.shuffle(t4_test_direct)
+
     test_in_domain: list[ExplanatoryExample] = list(t6_test_in)
     val_items: list[ExplanatoryExample] = []
     train_candidates: list[ExplanatoryExample] = list(t6_train)
 
+    if t4_test_direct:
+        test_in_domain.extend(
+            ExplanatoryExample(**{**asdict(x), "split": "test_in_domain"}) for x in t4_test_direct[:22]
+        )
+    if t4_val_direct:
+        val_items.extend(
+            ExplanatoryExample(**{**asdict(x), "split": "val"}) for x in t4_val_direct[:12]
+        )
+    if t4_train_direct:
+        train_candidates.extend(
+            ExplanatoryExample(**{**asdict(x), "split": "train"}) for x in t4_train_direct
+        )
+
     families = sorted(by_family.keys())
     if families:
-        per_fam_test = max(1, (test_in_domain_size - len(test_in_domain)) // len(families))
-        per_fam_val = max(1, val_size // len(families))
-        for fam in families:
+        rem_test = max(0, test_in_domain_size - len(test_in_domain))
+        rem_val = max(0, val_size - len(val_items))
+        base_test, extra_test = divmod(rem_test, len(families))
+        base_val, extra_val = divmod(rem_val, len(families))
+        for f_idx, fam in enumerate(families):
             fam_list = by_family[fam]
-            t_slice = fam_list[:per_fam_test]
-            v_slice = fam_list[per_fam_test : per_fam_test + per_fam_val]
-            r_slice = fam_list[per_fam_test + per_fam_val :]
+            n_t = base_test + (1 if f_idx < extra_test else 0)
+            n_v = base_val + (1 if f_idx < extra_val else 0)
+            t_slice = fam_list[:n_t]
+            v_slice = fam_list[n_t : n_t + n_v]
+            r_slice = fam_list[n_t + n_v :]
             test_in_domain.extend(
                 ExplanatoryExample(**{**asdict(x), "split": "test_in_domain"}) for x in t_slice
             )
@@ -437,14 +544,36 @@ def build_frozen_dataset_splits(
             except Exception as exc:
                 logger.warning("Eval decontamination dataset load warning (%s): %s", repo, exc)
 
-    clean_train, dedup_stats = deduplicate_train_against_eval(
+    clean_all, dedup_stats = deduplicate_train_against_eval(
         train_candidates, eval_texts, cosine_threshold=0.80
     )
-    rng.shuffle(clean_train)
-    clean_train = clean_train[:train_target_size]
-
     # Double-check invariant: ZERO OOD discipline items may appear in training.
-    clean_train = [x for x in clean_train if not is_ood_domain(x.domain)]
+    clean_all = [x for x in clean_all if not is_ood_domain(x.domain)]
+
+    # Local explanation: Stratify final train_target_size across all available
+    # families (keeping all T6 abduction items and balancing T1-T5 round-robin).
+    clean_by_fam: dict[str, list[ExplanatoryExample]] = {}
+    for x in clean_all:
+        clean_by_fam.setdefault(x.task_family, []).append(x)
+    for fam_list in clean_by_fam.values():
+        rng.shuffle(fam_list)
+
+    clean_train: list[ExplanatoryExample] = []
+    if "T6" in clean_by_fam:
+        clean_train.extend(clean_by_fam.pop("T6"))
+    other_fams = sorted(clean_by_fam.keys())
+    if other_fams:
+        ptr = {f: 0 for f in other_fams}
+        while len(clean_train) < train_target_size:
+            progressed = False
+            for f in other_fams:
+                if ptr[f] < len(clean_by_fam[f]) and len(clean_train) < train_target_size:
+                    clean_train.append(clean_by_fam[f][ptr[f]])
+                    ptr[f] += 1
+                    progressed = True
+            if not progressed:
+                break
+    rng.shuffle(clean_train)
 
     payload = {
         "seed": seed,
