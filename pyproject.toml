@@ -1,0 +1,57 @@
+[project]
+name = "ep-grpo"
+version = "0.1.0"
+description = "Training LLMs for Explanatory Power via Dr. GRPO with a 9-Criterion Philosophy-of-Science LLM-as-a-Judge (100% local Qwen3.5 / Gemma 4 / Phi-4)."
+readme = "README.md"
+authors = [
+    { name = "Libor \"Burny\" Burian", email = "burian.lib@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "python-dotenv>=1.0.1",
+    "numpy>=2.1.0",
+    "scipy>=1.14.0",
+    "pandas>=2.2.3",
+    "statsmodels>=0.14.4",
+    "scikit-learn>=1.5.2",
+    "matplotlib>=3.9.2",
+    "seaborn>=0.13.2",
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "huggingface-hub>=0.27.0",
+    "datasets>=3.2.0",
+    "tqdm>=4.67.0",
+    "pyyaml>=6.0.2",
+]
+
+[project.optional-dependencies]
+ml = [
+    "transformers>=5.0.0",
+    "trl>=0.16.0",
+    "peft>=0.15.0",
+    "accelerate>=1.4.0",
+    "bitsandbytes>=0.45.3",
+    "sentencepiece>=0.2.0",
+    "protobuf>=5.29.0",
+    "einops>=0.8.0",
+    "safetensors>=0.5.0",
+]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-cov>=6.0.0",
+    "ruff>=0.9.0",
+    "httpx>=0.28.0",
+]
+
+[project.scripts]
+ep-grpo = "ep_grpo.pipeline:main"
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
