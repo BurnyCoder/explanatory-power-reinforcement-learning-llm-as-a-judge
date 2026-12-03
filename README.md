@@ -5,6 +5,11 @@
 [![Hugging Face Collection](https://img.shields.io/badge/Hugging%20Face-Model%20Collection-yellow)](https://huggingface.co/collections/BurnyCoder/explanatory-power-rl-ep-grpo-6b11c24a10ba76a518d5c114)
 [![Preregistered](https://img.shields.io/badge/Protocol-Preregistered-blue)](reports/preregistration.md)
 [![100% Local](https://img.shields.io/badge/Execution-100%25%20Local%20%240%20API-brightgreen)](reports/state-of-the-art-review.md)
+[![Interactive Explorer](https://img.shields.io/badge/GitHub%20Pages-Interactive%20Dashboard-purple)](https://burnycoder.github.io/explanatory-power-reinforcement-learning-llm-as-a-judge/)
+
+![EP-GRPO Visual Paper Summary](reports/figures/twitter_paper_explainer.png)
+
+![EP-GRPO System Architecture](reports/figures/architecture_diagram.png)
 
 ---
 
