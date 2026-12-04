@@ -1,6 +1,6 @@
 # Master Research & Implementation Plan (`EP-GRPO`)
 
-**Last Updated:** December 3, 2026  
+**Last Updated:** December 4, 2026 (Day 1 Wrap-Up: Phases 0–3, `CAL`, `B0`, `B1` complete; `B2` paused & RL runs `M1`–`S3` postponed to upcoming sessions)  
 **Author:** Libor "Burny" Burian (Hypercurious Lab)
 
 This document mirrors our approved research and implementation plan inside the repository and tracks every phase from literature review through final paper release.
@@ -17,11 +17,11 @@ Train a 100% local open-weight LLM (`Qwen/Qwen3.5-2B`) using length-debiased **D
 - **T6:** Competing-Hypothesis Abduction & Falsification Design (preregistered train/test split).
 - **Held-Out Evaluation-Only Suites:** OOD disciplines, Frozen-Reader Downstream Predictive Transfer MCQs, Adversarial Epistemic Traps, and untouched `ARC-Challenge` + `SciQ` test sets.
 
-## 3. Ordered Phases
-- **Phase 0:** Repo, GitHub (`BurnyCoder`), Hugging Face Collection, local Windows `uv` `.venv`, and WSL2 CUDA 12.8 (`sm_120`) GPU verification.
-- **Phase 1:** Full Literature Review (`reports/literature-review.md`) & SoTA Review (`reports/state-of-the-art-review.md`).
-- **Phase 2:** Preregistration (`reports/preregistration.md`), Planned Run Matrix (`reports/planned-runs.md`), Master Plan & Progress Tracker, Initial README, Pre-Experiment Independent Audit & GitHub push **before any runs**.
-- **Phase 3:** Modular `src/ep_grpo/` codebase with top-level orchestrator (`pipeline.py`), TDD test suite (`tests/`), Real-Time Training Dashboard (`src/ep_grpo/dashboard/`), Single-Command Artifact/Paper Builder (`src/ep_grpo/reporting/`), GPU dry-run, and Pre-Training NeurIPS Red-Team Review (`reports/reviews/pre-training-review.md`).
-- **Phase 4:** Judge Calibration (`CAL`) & Untrained Baselines (`B0`, `B1`, `B2`) + GitHub/HF push & audit.
-- **Phase 5:** Staged RL Training & Evaluation Ladder: `M1` → `M2` → `C1`/`C2` → `B3` → `A1`/`A2`/`A3`/`A4`/`A5` ($2 \times 2$ factorial + GRPO & Popper/Deutsch ablations) → `S1–S3` (multi-seed & KL sweep), pushing to GitHub & HF Collection and auditing after each milestone.
-- **Phase 6:** Automated regeneration of all tables, figures (architecture, X/Twitter visual explainer, 9-axis radar, Goodhart trajectories, side-by-side model outputs), interactive GitHub Pages dashboard (`docs/`), compiled NeurIPS/arXiv `reports/paper.pdf`, final independent red-team audit (`reports/reviews/final-review.md`), and complete release.
+## 3. Ordered Phases & Status
+- [x] **Phase 0:** Repo, GitHub (`BurnyCoder`), Hugging Face Collection, local Windows `uv` `.venv`, WSL2 CUDA 12.8 (`sm_120`) GPU verification, and `D:\AI\ep-grpo` cache routing.
+- [x] **Phase 1:** Full Literature Review (`reports/literature-review.md`) & SoTA Review (`reports/state-of-the-art-review.md`).
+- [x] **Phase 2:** Preregistration (`reports/preregistration.md`), Planned Run Matrix (`reports/planned-runs.md`), Master Plan & Progress Tracker, Initial README, Pre-Experiment Independent Audit & GitHub push **before any runs**.
+- [x] **Phase 3:** Modular `src/ep_grpo/` codebase with top-level orchestrator (`pipeline.py`), 24 passing TDD tests (`tests/`), frozen deduplicated `T1–T6` + OOD dataset splits, Real-Time Training Dashboard (`src/ep_grpo/dashboard/`), Single-Command Artifact/Paper Builder (`src/ep_grpo/reporting/`), Gemma 4 CPU-PLE O(1) row-gather + 4× batched GPU judging, 2-step GPU dry-run (`6,312 MiB` peak VRAM), and Pre-Training NeurIPS Red-Team Review (`reports/reviews/pre-training-review.md`).
+- [ ] **Phase 4 (In Progress — `CAL`, `B0`, `B1` done; `B2` paused at ~49% cached):** Judge Calibration (`CAL` — `google/gemma-4-E4B-it` 100.0% PASS) & Untrained Baselines (`B0`, `B1` merged; `B2` paused cleanly for next session with 556+ judge calls persisted in SQLite). Stage 3 pairwise LC-WR uses Dubois et al. (2024) continuous position-debiased log-odds on strictly held-out `microsoft/Phi-4-mini-instruct` (after `Phi-4-mini-flash-reasoning` required `mamba_ssm` and `Phi-4-mini-reasoning` truncated 97.1% of `<think>` outputs at 640 tokens).
+- [ ] **Phase 5 (Postponed to Day 2+):** Staged RL Training & Evaluation Ladder: `M1` → `M2` → `C1`/`C2` → `B3` → `A1`/`A2`/`A3`/`A4`/`A5` ($2 \times 2$ factorial + GRPO & Popper/Deutsch ablations) → `S1–S3` (multi-seed & KL sweep), pushing to GitHub & HF Collection and auditing after each milestone.
+- [ ] **Phase 6 (Postponed to Final Day):** Automated regeneration of all tables, figures, interactive GitHub Pages dashboard (`docs/`), compiled NeurIPS/arXiv `reports/paper.pdf`, final independent red-team audit (`reports/reviews/final-review.md`), and complete release.
