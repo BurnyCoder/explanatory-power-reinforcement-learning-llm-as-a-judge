@@ -5,7 +5,7 @@
 
 \title{\textbf{EP-GRPO: Training Language Models for Explanatory Power via Length-Debiased Dr.\ GRPO and Philosophy-of-Science LLM-as-a-Judge}}
 \author{Libor ``Burny'' Burian \\ Hypercurious Lab \\ \texttt{burian.lib@gmail.com}}
-\date{December 03, 2026}
+\date{December 04, 2026}
 
 \begin{document}
 \maketitle
@@ -47,7 +47,7 @@ with $s_j \in \{0,1,2\}$, binary anti-hacking flags $p_k \in \{0,1\}$ (\texttt{j
 \toprule
 Run & Category & Train Judge & Held-Out Phi-4 [95\% CI] & LC-WR & Transfer Acc & MDL $\Delta I$ & $\Delta_{\text{HTV}}$ & $\Delta_{\text{hack}}$ \\
 \midrule
-\multicolumn{9}{c}{Pre-experiment state; awaiting evaluation results.} \\
+B0 & baseline\_untrained & 0.525 & 0.593 [0.54,0.64] & 50.0\% & 50.0\% & 4.84 & -1.41 & +0.000 \\
 \bottomrule
 \end{tabular}}
 \caption{Evaluation scores across main methods, baselines, negative controls, and causal ablations (all values computed automatically from raw files in \texttt{results/eval/}).}
@@ -66,10 +66,25 @@ Comparison & Held-Out $\Delta$ (Holm $p$) & OLS Len-Adj $\Delta$ & Transfer $\De
 \caption{Paired statistical hypothesis tests against \texttt{B0} (Wilcoxon signed-rank, exact McNemar, OLS length control, Holm--Bonferroni FWER adjustment).}
 \end{table}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/eval_leaderboard.png}
+\caption{Primary non-training-judge endpoints and formal epistemological probes with 95\% paired bootstrap confidence intervals (10,000 resamples).}
+\end{figure}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/goodhart_hacking_analysis.png}
+\caption{Goodhart's Law audit comparing training-judge (Gemma 4) versus held-out cross-family judge (Phi-4) scores (left), and response length versus Solomonoff/MDL compression efficiency (right).}
+\end{figure}
+
 
 \section{Qualitative Output Examples}
 \noindent\small
-Model output excerpts populate once generations finish.
+\textbf{Prompt (physics):} Why does ice float in liquid water?\\
+\textbf{B0 (177 tok):} Ice floats in liquid water because it is less dense than the liquid water it displaces. This phenomenon occurs due to a unique structural change in the water molecule's arrangement when it freezes. In liquid water, molecules are constantly moving and forming temporary, disordered hydrogen bonds. As water cools below 4°...\\
+\medskip
+\textbf{Prompt (astronomy):} Why does Earth experience seasons?\\
+\textbf{B0 (186 tok):} Earth experiences seasons primarily due to its axial tilt, which is approximately 23.5 degrees relative to its orbital plane around the Sun. Unlike a perfectly balanced sphere, Earth is tilted on its axis, causing one hemisphere to receive more direct sunlight during certain parts of the year while the other receives l...\\
 
 \normalsize
 \section{Related Work, Discussion, and Limitations}
