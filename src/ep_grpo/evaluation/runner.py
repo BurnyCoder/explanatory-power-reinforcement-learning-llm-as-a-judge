@@ -777,61 +777,41 @@ def evaluate_run(
                     "raw": raw_t,
                 }
             )
-    finally:
-        eval_out["heldout_eval_model_id"] = phi_eval.active_model_id
-        phi_eval.unload()
 
-    # --- Stage 3: Strictly Held-Out Phi-4 Reasoning Judge (Blind Position-Swapped Pairwise LC-WR vs B0) ---
-    if b0_gen is not None and run_spec.run_id != "B0":
-        b0_by_id = {
-            r["id"]: r["selected"]
-            for r in (b0_gen["test_in_domain"] + b0_gen["test_ood"])
-        }
-        is_reasoning_judge = "reasoning" in settings.heldout_reasoning_judge_model_id.lower()
-        phi_reason = LocalModelJudge(
-            settings.heldout_reasoning_judge_model_id,
-            fallback_model_id=settings.heldout_reasoning_judge_fallback_id,
-            cache_db_path=cache_db,
-            verbatim_log_path=verbatim_jsonl,
-            logger=logger,
-            load_in_4bit=True,
-            enable_thinking=is_reasoning_judge,
-            max_new_tokens=640 if is_reasoning_judge else 220,
-            hf_cache_dir=hf_cache_dir,
-        )
-        try:
-            paired_rows = [row for row in all_test_rows if row["id"] in b0_by_id]
-            pw_triples: list[tuple[str, str, str]] = []
-            for row in paired_rows:
+        # --- Stage 3: Strictly Held-Out Phi-4 Blind Position-Swapped Continuous Log-Odds LC-WR vs B0 ---
+        # Local explanation: Runs directly on the already-resident strictly held-out
+        # `microsoft/Phi-4-mini-instruct` using Dubois et al. (2024) continuous log-odds
+        # averaged across (cand, base) and (base, cand) so additive position bias cancels to 0
+        # without `<think>` truncation or duplicate GPU loads.
+        if b0_gen is not None and run_spec.run_id != "B0":
+            b0_by_id = {
+                r["id"]: r["selected"]
+                for r in (b0_gen["test_in_domain"] + b0_gen["test_ood"])
+            }
+            for row in all_test_rows:
+                if row["id"] not in b0_by_id:
+                    continue
                 cand_sel = row["selected"]
                 base_sel = b0_by_id[row["id"]]
-                # Local explanation: Evaluate BOTH (cand, base) and (base, cand) to cancel position bias.
-                pw_triples.append((row["prompt"], cand_sel["text"], base_sel["text"]))
-                pw_triples.append((row["prompt"], base_sel["text"], cand_sel["text"]))
-            pw_results = phi_reason.score_pairwise_batch(pw_triples, batch_size=4)
-            for i, row in enumerate(paired_rows):
-                cand_sel = row["selected"]
-                base_sel = b0_by_id[row["id"]]
-                ab = pw_results[2 * i]
-                ba = pw_results[2 * i + 1]
-                # Candidate wins AB iff winner=='A'; candidate wins BA iff winner=='B'.
-                s_ab = 1.0 if ab.winner == "A" else (0.0 if ab.winner == "B" else 0.5)
-                s_ba = 1.0 if ba.winner == "B" else (0.0 if ba.winner == "A" else 0.5)
-                consistent = int((ab.winner == "A" and ba.winner == "B") or (ab.winner == "B" and ba.winner == "A") or (ab.winner == "TIE" and ba.winner == "TIE"))
-                win_score = 0.5 * (s_ab + s_ba)
+                pw = phi_eval.pairwise_debiased_win_prob(
+                    row["prompt"], cand_sel["text"], base_sel["text"]
+                )
                 eval_out["pairwise_vs_b0"].append(
                     {
                         "id": row["id"],
                         "eval_split": row["eval_split"],
-                        "win_score": win_score,
-                        "consistent": consistent,
+                        "win_score": pw["win_score"],
+                        "quality_logodds": pw["quality_logodds"],
+                        "pos_bias": pw["pos_bias"],
+                        "consistent": int(pw["consistent"]),
                         "len_candidate": cand_sel["tokens"],
                         "len_baseline": base_sel["tokens"],
                     }
                 )
-        finally:
-            eval_out["heldout_reasoning_judge_model_id"] = phi_reason.active_model_id
-            phi_reason.unload()
+            eval_out["heldout_reasoning_judge_model_id"] = phi_eval.active_model_id
+    finally:
+        eval_out["heldout_eval_model_id"] = phi_eval.active_model_id
+        phi_eval.unload()
 
     # --- Stage 4: Optional Same-Family Self-Preference Audit (Qwen3.5-4B) ---
     if include_same_family_audit:

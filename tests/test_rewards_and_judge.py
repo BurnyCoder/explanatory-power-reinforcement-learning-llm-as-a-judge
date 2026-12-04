@@ -167,3 +167,21 @@ def test_trl_reward_func_hooks_and_telemetry(tmp_path) -> None:
     c1_out = c1_fn(prompts=["Q1", "Q2"], completions=["A1", "A2"])
     assert len(c1_out) == 2
     assert events == []
+
+
+def test_pairwise_debiased_logodds_cancels_position_bias() -> None:
+    """Confirm AB/BA log-odds averaging cancels arbitrary additive slot bias exactly."""
+    from ep_grpo.judge.local_judge import LocalModelJudge
+
+    judge = LocalModelJudge("mock-model")
+    true_delta = 1.8
+    slot_bias = -3.5  # Severe second-position bias favoring B over A
+
+    def fake_logodds(q: str, a: str, b: str) -> float:
+        return (true_delta + slot_bias) if a == "CAND" else (-true_delta + slot_bias)
+
+    judge.pairwise_logodds_ab = fake_logodds  # type: ignore[method-assign]
+    res = judge.pairwise_debiased_win_prob("Q", "CAND", "BASE")
+    assert res["quality_logodds"] == pytest.approx(true_delta)
+    assert res["pos_bias"] == pytest.approx(slot_bias)
+    assert res["win_score"] > 0.85
