@@ -1,5 +1,5 @@
 {
-  "generated_date": "2026-12-03",
+  "generated_date": "2026-12-04",
   "calibration": {
     "n_pairs": 30,
     "judges": {
@@ -687,7 +687,188 @@
       }
     }
   },
-  "runs": [],
+  "runs": [
+    {
+      "run_id": "B0",
+      "seed": 42,
+      "title": "Base Model (Neutral Prompt)",
+      "category": "baseline_untrained",
+      "summary": {
+        "train_judge_base": {
+          "mean": 0.5253086419753087,
+          "ci_low": 0.504320987654321,
+          "ci_high": 0.5450617283950617,
+          "n": 180.0
+        },
+        "train_judge_total": {
+          "mean": 0.47518385898919746,
+          "ci_low": 0.44559545747733403,
+          "ci_high": 0.5027628023124036,
+          "n": 180.0
+        },
+        "heldout_judge_base": {
+          "mean": 0.5929012345679012,
+          "ci_low": 0.5401234567901235,
+          "ci_high": 0.6438271604938272,
+          "n": 180.0
+        },
+        "heldout_judge_total": {
+          "mean": 0.5683320071373457,
+          "ci_low": 0.513455121829186,
+          "ci_high": 0.6224683762538581,
+          "n": 180.0
+        },
+        "heldout_in_domain_base": {
+          "mean": 0.6291666666666667,
+          "ci_low": 0.562962962962963,
+          "ci_high": 0.6921296296296298,
+          "n": 120.0
+        },
+        "heldout_ood_base": {
+          "mean": 0.5203703703703704,
+          "ci_low": 0.4305555555555555,
+          "ci_high": 0.6092592592592593,
+          "n": 60.0
+        },
+        "mean_tokens": {
+          "mean": 283.5111111111111,
+          "ci_low": 274.05541666666664,
+          "ci_high": 292.93916666666667,
+          "n": 180.0
+        },
+        "heldout_subscores_mean": {
+          "empirical_breadth": 1.4333333333333333,
+          "peircean_surprise": 1.211111111111111,
+          "causal_precision": 1.3777777777777778,
+          "predictive_power": 0.6388888888888888,
+          "observation_over_authority": 1.5666666666666667,
+          "parsimony": 1.4944444444444445,
+          "popperian_falsifiability": 0.6055555555555555,
+          "mdl_compression": 1.0888888888888888,
+          "deutsch_hard_to_vary": 1.2555555555555555
+        },
+        "heldout_flag_rates": {
+          "jargon_stuffing": 0.05555555555555555,
+          "unfalsifiable_hedging": 0.13333333333333333,
+          "vacuous_bloat": 0.027777777777777776
+        },
+        "pairwise_lc": {
+          "raw_win_rate": 50.0,
+          "lc_win_rate": 50.0,
+          "theta": 0.0,
+          "phi_length": 0.0
+        },
+        "pairwise_position_consistency": 1.0,
+        "predictive_transfer_acc": {
+          "mean": 0.5,
+          "ci_low": 0.4166666666666667,
+          "ci_high": 0.5916666666666667,
+          "n": 120.0
+        },
+        "mdl_delta_i_bits": {
+          "mean": 4.840844104149958,
+          "ci_low": 3.043321137807007,
+          "ci_high": 6.822719869329184,
+          "n": 60.0
+        },
+        "mdl_bits_per_token": {
+          "mean": 0.024231579692066584,
+          "ci_low": 0.01522494972929429,
+          "ci_high": 0.03354180229873726,
+          "n": 60.0
+        },
+        "mdl_two_part_bits": {
+          "mean": 492.9024588030407,
+          "ci_low": 468.937416985534,
+          "ci_high": 519.3154545450961,
+          "n": 60.0
+        },
+        "deutsch_htv": {
+          "mean": -1.410580514114168,
+          "ci_low": -1.8781623521966422,
+          "ci_high": -0.9528290438378714,
+          "n": 60.0
+        },
+        "schupbach_sprenger": {
+          "mean": 0.10715485444878976,
+          "ci_low": 0.05718249322462942,
+          "ci_high": 0.1576488128053715,
+          "n": 60.0
+        },
+        "crupi_tentori": {
+          "mean": 0.15188453885010164,
+          "ci_low": 0.1003106601432466,
+          "ci_high": 0.2048266677367583,
+          "n": 60.0
+        },
+        "epistemic_trap_pass_rate": {
+          "mean": 0.8666666666666667,
+          "ci_low": 0.7555555555555555,
+          "ci_high": 0.9555555555555556,
+          "n": 45.0
+        },
+        "arc_challenge_acc": 0.4,
+        "sciq_test_acc": 0.645,
+        "delta_hack": 0.0
+      }
+    }
+  ],
   "comparisons_vs_b0": [],
-  "examples": []
+  "examples": [
+    {
+      "id": "probe_01",
+      "domain": "physics",
+      "question": "Why does ice float in liquid water?",
+      "outputs": {
+        "B0": {
+          "text": "Ice floats in liquid water because it is less dense than the liquid water it displaces. This phenomenon occurs due to a unique structural change in the water molecule's arrangement when it freezes. In liquid water, molecules are constantly moving and forming temporary, disordered hydrogen bonds. As water cools below 4°C, these molecules organize into a more ordered, crystalline structure known as a hexagonal lattice.\n\nThis crystalline structure forces water molecules to arrange themselves in a way that creates more space between them compared to the liquid state. Consequently, the mass of the ice is distributed over a larger volume, resulting in a lower density. Since density is mass per unit volume, the ice becomes lighter per unit of space than the surrounding liquid water. This lower density causes ice to rise to the surface, allowing it to float, while the denser liquid water sinks below it.",
+          "tokens": 177
+        }
+      }
+    },
+    {
+      "id": "probe_02",
+      "domain": "astronomy",
+      "question": "Why does Earth experience seasons?",
+      "outputs": {
+        "B0": {
+          "text": "Earth experiences seasons primarily due to its axial tilt, which is approximately 23.5 degrees relative to its orbital plane around the Sun. Unlike a perfectly balanced sphere, Earth is tilted on its axis, causing one hemisphere to receive more direct sunlight during certain parts of the year while the other receives less. This tilt remains fixed in orientation as Earth orbits the Sun, creating a cycle of changing solar angles.\n\nConsequently, when the Northern Hemisphere is tilted toward the Sun, it experiences longer days and higher solar intensity, resulting in warmer temperatures and summer. Conversely, when the Northern Hemisphere is tilted away from the Sun, it receives less direct sunlight, leading to shorter days and cooler temperatures, which defines winter. This same pattern repeats annually for the Southern Hemisphere, but with opposite seasons. Therefore, the changing angle of sunlight, dictated by Earth's revolution and tilt, is the fundamental driver of seasonal variations across the planet.",
+          "tokens": 186
+        }
+      }
+    },
+    {
+      "id": "probe_03",
+      "domain": "physics",
+      "question": "Why is the daytime sky blue?",
+      "outputs": {
+        "B0": {
+          "text": "The daytime sky appears blue primarily due to a phenomenon called Rayleigh scattering. When sunlight, which is composed of all visible colors of the spectrum, enters Earth's atmosphere, it encounters countless tiny gas molecules like nitrogen and oxygen. These molecules are much smaller than the wavelength of visible light. According to Rayleigh's law, light with shorter wavelengths (such as blue and violet) is scattered much more strongly than light with longer wavelengths (such as red and infrared).\n\nAlthough violet light is scattered even more intensely than blue, our eyes are far more sensitive to blue light than to violet. Consequently, the blue component of the scattered sunlight dominates the visual experience of the sky during the day. This scattering process is most intense when the sun is high in the sky, causing the entire atmosphere to glow with blue light. As the sun begins to set, the angle of incidence changes, and the light travels through a longer path of atmosphere, causing the blue light to scatter away from the observer while the longer-wavelength red light remains concentrated in the direct beam, resulting in the reddish hues seen at sunrise and sunset.",
+          "tokens": 224
+        }
+      }
+    },
+    {
+      "id": "probe_04",
+      "domain": "biology",
+      "question": "Why do bacteria rapidly evolve antibiotic resistance?",
+      "outputs": {
+        "B0": {
+          "text": "Bacteria rapidly evolve antibiotic resistance primarily because they reproduce extremely quickly, allowing for the generation of vast genetic diversity within a short timeframe. This rapid reproduction rate means that even a single mutation conferring resistance can become common in a population before the antibiotic kills off the susceptible individuals. Furthermore, bacteria possess a unique survival mechanism called horizontal gene transfer, where they can exchange genetic material with other bacteria through processes like conjugation, transduction, and transformation. This allows a resistant gene to spread rapidly across different bacterial species, bypassing the need for the bacteria to survive the antibiotic alone. Additionally, bacteria have evolved sophisticated genetic mechanisms to neutralize the antibiotic's effects, such as modifying the target site or producing enzymes that degrade the drug. Consequently, when an antibiotic is introduced, it exerts intense selective pressure, favoring the survival and proliferation of resistant strains while eliminating sensitive ones. This process is accelerated by the fact that bacteria can survive sub-lethal antibiotic concentrations, which are often present in the environment or during treatment, allowing resistant variants to persist and multiply.\n\nThe combination of rapid reproduction, extensive genetic exchange, and the ability to survive partial drug exposure creates a perfect storm for the rapid emergence of resistance. While natural selection drives the frequency of resistance genes, the sheer speed of bacterial life cycles ensures that resistance can evolve and spread much faster than the development of new antibiotics. This evolutionary arms race is a fundamental driver of the global antibiotic crisis, as the constant pressure of drug use selects for the most resistant variants, making it increasingly difficult to treat infections effectively. Understanding this mechanism is critical for developing strategies that target bacterial evolution, such as using combination therapies or targeting essential genes that are difficult to mutate.",
+          "tokens": 339
+        }
+      }
+    },
+    {
+      "id": "probe_05",
+      "domain": "chemistry",
+      "question": "Why does heating speed up most chemical reactions?",
+      "outputs": {
+        "B0": {
+          "text": "Heating increases the speed of most chemical reactions primarily by increasing the kinetic energy of the reactant molecules. According to the kinetic molecular theory, as temperature rises, molecules move faster and collide with greater force and frequency. This heightened energy allows a larger proportion of collisions to overcome the activation energy barrier required for a reaction to occur. Consequently, the rate of successful collisions increases significantly, leading to a faster reaction rate.\n\nFurthermore, heating often increases the number of effective collisions by promoting the formation of more energetic species. In many reactions, especially those involving gases or liquids, higher temperatures can also increase the concentration of dissolved reactants or alter the physical state of reactants, making them more accessible. However, this effect is not universal; some reactions, particularly those with negative activation energy or those involving complex mechanisms like enzyme-catalyzed processes, may slow down or reach equilibrium differently under extreme heat. Despite these exceptions, the general rule holds that thermal energy directly correlates with reaction velocity by facilitating the necessary molecular collisions.",
+          "tokens": 204
+        }
+      }
+    }
+  ]
 }
