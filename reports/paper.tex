@@ -48,6 +48,7 @@ with $s_j \in \{0,1,2\}$, binary anti-hacking flags $p_k \in \{0,1\}$ (\texttt{j
 Run & Category & Train Judge & Held-Out Phi-4 [95\% CI] & LC-WR & Transfer Acc & MDL $\Delta I$ & $\Delta_{\text{HTV}}$ & $\Delta_{\text{hack}}$ \\
 \midrule
 B0 & baseline\_untrained & 0.525 & 0.593 [0.54,0.64] & 50.0\% & 50.0\% & 4.84 & -1.41 & +0.000 \\
+B1 & baseline\_untrained & 0.576 & 0.611 [0.56,0.66] & 57.5\% & 53.3\% & 8.68 & -0.94 & +0.032 \\
 \bottomrule
 \end{tabular}}
 \caption{Evaluation scores across main methods, baselines, negative controls, and causal ablations (all values computed automatically from raw files in \texttt{results/eval/}).}
@@ -60,7 +61,7 @@ B0 & baseline\_untrained & 0.525 & 0.593 [0.54,0.64] & 50.0\% & 50.0\% & 4.84 & 
 \toprule
 Comparison & Held-Out $\Delta$ (Holm $p$) & OLS Len-Adj $\Delta$ & Transfer $\Delta$ (Holm $p$) & MDL $\Delta I$ (Holm $p$) \\
 \midrule
-\multicolumn{5}{c}{Pending paired comparisons.} \\
+B1 vs. B0 & +0.018 (p=0.4423) & +0.081 & +3.3 pp (p=0.3877) & +3.84 bits (p=0.0015) \\
 \bottomrule
 \end{tabular}
 \caption{Paired statistical hypothesis tests against \texttt{B0} (Wilcoxon signed-rank, exact McNemar, OLS length control, Holm--Bonferroni FWER adjustment).}
@@ -82,9 +83,11 @@ Comparison & Held-Out $\Delta$ (Holm $p$) & OLS Len-Adj $\Delta$ & Transfer $\De
 \noindent\small
 \textbf{Prompt (physics):} Why does ice float in liquid water?\\
 \textbf{B0 (177 tok):} Ice floats in liquid water because it is less dense than the liquid water it displaces. This phenomenon occurs due to a unique structural change in the water molecule's arrangement when it freezes. In liquid water, molecules are constantly moving and forming temporary, disordered hydrogen bonds. As water cools below 4°...\\
+\textbf{B1 (384 tok):} Ice floats in liquid water because the specific crystal lattice structure of ice-IX (or hexagonal ice Ih) creates a unique density anomaly compared to liquid water. In liquid water, hydrogen bonds are constantly breaking and reforming, allowing molecules to pack more tightly on average, resulting in a higher density. H...\\
 \medskip
 \textbf{Prompt (astronomy):} Why does Earth experience seasons?\\
 \textbf{B0 (186 tok):} Earth experiences seasons primarily due to its axial tilt, which is approximately 23.5 degrees relative to its orbital plane around the Sun. Unlike a perfectly balanced sphere, Earth is tilted on its axis, causing one hemisphere to receive more direct sunlight during certain parts of the year while the other receives l...\\
+\textbf{B1 (384 tok):} Earth experiences seasons due to the oblique tilt of Earth's rotational axis relative to its orbital plane around the Sun. This tilt, approximately 23.5 degrees, means that as Earth orbits, different hemispheres receive varying amounts of solar energy throughout the year.  The mechanism is purely geometric and energy-b...\\
 
 \normalsize
 \section{Related Work, Discussion, and Limitations}

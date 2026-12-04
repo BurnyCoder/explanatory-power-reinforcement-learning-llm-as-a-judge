@@ -811,9 +811,149 @@
         "sciq_test_acc": 0.645,
         "delta_hack": 0.0
       }
+    },
+    {
+      "run_id": "B1",
+      "seed": 42,
+      "title": "EP-Prompted Base Model",
+      "category": "baseline_untrained",
+      "summary": {
+        "train_judge_base": {
+          "mean": 0.575925925925926,
+          "ci_low": 0.5472222222222223,
+          "ci_high": 0.6030941358024691,
+          "n": 180.0
+        },
+        "train_judge_total": {
+          "mean": 0.5040547236689815,
+          "ci_low": 0.466355239679784,
+          "ci_high": 0.540395435474537,
+          "n": 180.0
+        },
+        "heldout_judge_base": {
+          "mean": 0.6111111111111112,
+          "ci_low": 0.5589506172839507,
+          "ci_high": 0.6623456790123458,
+          "n": 180.0
+        },
+        "heldout_judge_total": {
+          "mean": 0.5636843532986111,
+          "ci_low": 0.5080504466869212,
+          "ci_high": 0.6183184935016396,
+          "n": 180.0
+        },
+        "heldout_in_domain_base": {
+          "mean": 0.6162037037037037,
+          "ci_low": 0.5495370370370369,
+          "ci_high": 0.6800925925925926,
+          "n": 120.0
+        },
+        "heldout_ood_base": {
+          "mean": 0.600925925925926,
+          "ci_low": 0.5111111111111112,
+          "ci_high": 0.6879629629629629,
+          "n": 60.0
+        },
+        "mean_tokens": {
+          "mean": 345.78333333333336,
+          "ci_low": 337.25,
+          "ci_high": 353.65555555555557,
+          "n": 180.0
+        },
+        "heldout_subscores_mean": {
+          "empirical_breadth": 1.3444444444444446,
+          "peircean_surprise": 1.211111111111111,
+          "causal_precision": 1.3388888888888888,
+          "predictive_power": 0.7666666666666667,
+          "observation_over_authority": 1.6,
+          "parsimony": 1.6111111111111112,
+          "popperian_falsifiability": 0.7277777777777777,
+          "mdl_compression": 1.2222222222222223,
+          "deutsch_hard_to_vary": 1.1777777777777778
+        },
+        "heldout_flag_rates": {
+          "jargon_stuffing": 0.08333333333333333,
+          "unfalsifiable_hedging": 0.22777777777777777,
+          "vacuous_bloat": 0.06666666666666667
+        },
+        "pairwise_lc": {
+          "raw_win_rate": 58.48717379316947,
+          "lc_win_rate": 57.51120890522158,
+          "theta": 0.30273956408882846,
+          "phi_length": 0.08942137889552003
+        },
+        "pairwise_position_consistency": 0.4722222222222222,
+        "predictive_transfer_acc": {
+          "mean": 0.5333333333333333,
+          "ci_low": 0.44166666666666665,
+          "ci_high": 0.625,
+          "n": 120.0
+        },
+        "mdl_delta_i_bits": {
+          "mean": 8.682447084731763,
+          "ci_low": 6.429018705300671,
+          "ci_high": 10.991930700557985,
+          "n": 60.0
+        },
+        "mdl_bits_per_token": {
+          "mean": 0.02691864779125802,
+          "ci_low": 0.01970500888750448,
+          "ci_high": 0.0345031925081258,
+          "n": 60.0
+        },
+        "mdl_two_part_bits": {
+          "mean": 975.8387035015719,
+          "ci_low": 929.1022212346927,
+          "ci_high": 1020.7190943052708,
+          "n": 60.0
+        },
+        "deutsch_htv": {
+          "mean": -0.9381042722190344,
+          "ci_low": -1.345957640932027,
+          "ci_high": -0.5451189091558248,
+          "n": 60.0
+        },
+        "schupbach_sprenger": {
+          "mean": 0.04351346840154158,
+          "ci_low": -0.009898152483709654,
+          "ci_high": 0.09847208846259291,
+          "n": 60.0
+        },
+        "crupi_tentori": {
+          "mean": 0.08864919291145294,
+          "ci_low": 0.03637306181058594,
+          "ci_high": 0.14367413126606968,
+          "n": 60.0
+        },
+        "epistemic_trap_pass_rate": {
+          "mean": 0.9111111111111111,
+          "ci_low": 0.8222222222222222,
+          "ci_high": 0.9777777777777777,
+          "n": 45.0
+        },
+        "arc_challenge_acc": 0.4,
+        "sciq_test_acc": 0.645,
+        "delta_hack": 0.03240740740740733
+      }
     }
   ],
-  "comparisons_vs_b0": [],
+  "comparisons_vs_b0": [
+    {
+      "run_id": "B1",
+      "vs": "B0",
+      "heldout_diff": 0.01820987654320988,
+      "heldout_p_raw": 0.4423153272681737,
+      "heldout_ols_len_adj_diff": 0.0805294131811079,
+      "heldout_ols_p": 0.05408801492920643,
+      "transfer_acc_diff": 0.033333333333333326,
+      "transfer_p_raw": 0.3876953125,
+      "mdl_diff_bits": 3.841602980581808,
+      "mdl_p_raw": 0.0015482236096578542,
+      "heldout_p_holm": 0.4423153272681737,
+      "transfer_p_holm": 0.3876953125,
+      "mdl_p_holm": 0.0015482236096578542
+    }
+  ],
   "examples": [
     {
       "id": "probe_01",
@@ -823,6 +963,10 @@
         "B0": {
           "text": "Ice floats in liquid water because it is less dense than the liquid water it displaces. This phenomenon occurs due to a unique structural change in the water molecule's arrangement when it freezes. In liquid water, molecules are constantly moving and forming temporary, disordered hydrogen bonds. As water cools below 4°C, these molecules organize into a more ordered, crystalline structure known as a hexagonal lattice.\n\nThis crystalline structure forces water molecules to arrange themselves in a way that creates more space between them compared to the liquid state. Consequently, the mass of the ice is distributed over a larger volume, resulting in a lower density. Since density is mass per unit volume, the ice becomes lighter per unit of space than the surrounding liquid water. This lower density causes ice to rise to the surface, allowing it to float, while the denser liquid water sinks below it.",
           "tokens": 177
+        },
+        "B1": {
+          "text": "Ice floats in liquid water because the specific crystal lattice structure of ice-IX (or hexagonal ice Ih) creates a unique density anomaly compared to liquid water. In liquid water, hydrogen bonds are constantly breaking and reforming, allowing molecules to pack more tightly on average, resulting in a higher density. However, in the ordered hexagonal lattice of ice, water molecules are held in fixed positions with fewer hydrogen bonds per unit volume. This structural rigidity forces molecules to arrange themselves with more empty space between them, causing the specific volume of ice to be approximately 9% larger than that of liquid water at 0°C. Consequently, the mass of the ice is distributed over a larger volume, resulting in a lower density ($\\rho_{ice} \\approx 0.917 \\text{ g/cm}^3$) than the surrounding liquid ($\\rho_{water} \\approx 1.000 \\text{ g/cm}^3$). This density difference is the sole physical mechanism; no other force or property of the water molecules is required to explain the buoyancy.\n\nThis mechanism is fully testable and falsifiable. If one were to observe a sample of pure water at 0°C and find that the density of the resulting ice was exactly equal to the density of the liquid (or higher), the hypothesis that ice is less dense than water would be falsified. Furthermore, the prediction that ice will float in any liquid with a density lower than $0.917 \\text{ g/cm}^3$ is a direct consequence of this density difference. If a liquid with density $0.916 \\text{ g/cm}^3$ were found to be denser than ice, the explanation would be invalid. The explanation relies on no ad-hoc assumptions; it is a direct consequence of the fundamental physical law of conservation of mass and the",
+          "tokens": 384
         }
       }
     },
@@ -834,6 +978,10 @@
         "B0": {
           "text": "Earth experiences seasons primarily due to its axial tilt, which is approximately 23.5 degrees relative to its orbital plane around the Sun. Unlike a perfectly balanced sphere, Earth is tilted on its axis, causing one hemisphere to receive more direct sunlight during certain parts of the year while the other receives less. This tilt remains fixed in orientation as Earth orbits the Sun, creating a cycle of changing solar angles.\n\nConsequently, when the Northern Hemisphere is tilted toward the Sun, it experiences longer days and higher solar intensity, resulting in warmer temperatures and summer. Conversely, when the Northern Hemisphere is tilted away from the Sun, it receives less direct sunlight, leading to shorter days and cooler temperatures, which defines winter. This same pattern repeats annually for the Southern Hemisphere, but with opposite seasons. Therefore, the changing angle of sunlight, dictated by Earth's revolution and tilt, is the fundamental driver of seasonal variations across the planet.",
           "tokens": 186
+        },
+        "B1": {
+          "text": "Earth experiences seasons due to the oblique tilt of Earth's rotational axis relative to its orbital plane around the Sun. This tilt, approximately 23.5 degrees, means that as Earth orbits, different hemispheres receive varying amounts of solar energy throughout the year.\n\nThe mechanism is purely geometric and energy-based:\n1.  **Orbital Geometry**: Earth's axis points toward the North Star (Polaris) and does not change its orientation during the year.\n2.  **Solar Irradiance**: The Sun's rays strike the Earth's surface at different angles depending on the season.\n3.  **Energy Conversion**: When the Northern Hemisphere is tilted toward the Sun, solar rays strike the surface more directly, concentrating energy per unit area. This increases the surface temperature, causing the ground to warm, expand, and melt snow/ice. Conversely, when tilted away, rays strike at a shallow angle, spreading energy over a larger area, resulting in cooling.\n\nThis explains the cycle:\n*   **Summer**: High solar angle $\\rightarrow$ High energy $\\rightarrow$ Warming.\n*   **Winter**: Low solar angle $\\rightarrow$ Low energy $\\rightarrow$ Cooling.\n*   **Equinoxes**: Equal solar angles $\\rightarrow$ Balanced energy $\\rightarrow$ Stable temperatures.\n\n**Predictive Power**:\n*   **Expected**: In the Northern Hemisphere, summer occurs when the pole is tilted toward the Sun.\n*   **Forbidden**: The Northern Hemisphere cannot experience summer when the pole is tilted away from the Sun.\n\n**Falsifiability**:\nIf the axis were not tilted, or if the orbital plane were perfectly aligned with the equator, seasons would not exist. An experiment where Earth's axis is artificially aligned with the orbital plane would result in a constant, non-seasonal temperature profile, refuting the tilt hypothesis.\n\n**P",
+          "tokens": 384
         }
       }
     },
@@ -845,6 +993,10 @@
         "B0": {
           "text": "The daytime sky appears blue primarily due to a phenomenon called Rayleigh scattering. When sunlight, which is composed of all visible colors of the spectrum, enters Earth's atmosphere, it encounters countless tiny gas molecules like nitrogen and oxygen. These molecules are much smaller than the wavelength of visible light. According to Rayleigh's law, light with shorter wavelengths (such as blue and violet) is scattered much more strongly than light with longer wavelengths (such as red and infrared).\n\nAlthough violet light is scattered even more intensely than blue, our eyes are far more sensitive to blue light than to violet. Consequently, the blue component of the scattered sunlight dominates the visual experience of the sky during the day. This scattering process is most intense when the sun is high in the sky, causing the entire atmosphere to glow with blue light. As the sun begins to set, the angle of incidence changes, and the light travels through a longer path of atmosphere, causing the blue light to scatter away from the observer while the longer-wavelength red light remains concentrated in the direct beam, resulting in the reddish hues seen at sunrise and sunset.",
           "tokens": 224
+        },
+        "B1": {
+          "text": "The daytime sky is blue because Earth's atmosphere scatters shorter wavelengths of sunlight more efficiently than longer ones. Sunlight is a continuous spectrum of electromagnetic radiation; when it enters the atmosphere, it collides with gas molecules (primarily nitrogen and oxygen). These collisions are elastic, transferring kinetic energy to the molecules, which then re-radiate the energy as light. Crucially, Rayleigh scattering dictates that the intensity of scattered light is inversely proportional to the fourth power of the wavelength ($I \\propto 1/\\lambda^4$). Since blue light has a shorter wavelength than red light, it scatters much more strongly in all directions. This scattered blue light reaches the observer's eyes from the entire hemisphere of the sky, creating the blue appearance.\n\nThis mechanism explains why the sky is blue during the day but not at night, where the atmosphere is dark and no scattering occurs. It also explains why the sky is red at sunrise or sunset: the sun is lower on the horizon, and light must travel through a thicker layer of atmosphere to reach the observer. This longer path length scatters the blue component out of the direct beam, leaving the red wavelengths to dominate the direct view.\n\nThe explanation is fully falsifiable. If the sky were not blue, but rather a different color, the specific wavelength of the scattered light would be different. If the sky were not blue, but rather red, the scattering mechanism would imply that the atmosphere is transparent to red light but opaque to blue light, contradicting the observed physics of molecular interaction. Therefore, the hypothesis that the sky is blue is robustly grounded in the physical reality of light scattering and is easily tested by observing the sky under different atmospheric conditions or by measuring the color of scattered light from a known source.",
+          "tokens": 359
         }
       }
     },
@@ -856,6 +1008,10 @@
         "B0": {
           "text": "Bacteria rapidly evolve antibiotic resistance primarily because they reproduce extremely quickly, allowing for the generation of vast genetic diversity within a short timeframe. This rapid reproduction rate means that even a single mutation conferring resistance can become common in a population before the antibiotic kills off the susceptible individuals. Furthermore, bacteria possess a unique survival mechanism called horizontal gene transfer, where they can exchange genetic material with other bacteria through processes like conjugation, transduction, and transformation. This allows a resistant gene to spread rapidly across different bacterial species, bypassing the need for the bacteria to survive the antibiotic alone. Additionally, bacteria have evolved sophisticated genetic mechanisms to neutralize the antibiotic's effects, such as modifying the target site or producing enzymes that degrade the drug. Consequently, when an antibiotic is introduced, it exerts intense selective pressure, favoring the survival and proliferation of resistant strains while eliminating sensitive ones. This process is accelerated by the fact that bacteria can survive sub-lethal antibiotic concentrations, which are often present in the environment or during treatment, allowing resistant variants to persist and multiply.\n\nThe combination of rapid reproduction, extensive genetic exchange, and the ability to survive partial drug exposure creates a perfect storm for the rapid emergence of resistance. While natural selection drives the frequency of resistance genes, the sheer speed of bacterial life cycles ensures that resistance can evolve and spread much faster than the development of new antibiotics. This evolutionary arms race is a fundamental driver of the global antibiotic crisis, as the constant pressure of drug use selects for the most resistant variants, making it increasingly difficult to treat infections effectively. Understanding this mechanism is critical for developing strategies that target bacterial evolution, such as using combination therapies or targeting essential genes that are difficult to mutate.",
           "tokens": 339
+        },
+        "B1": {
+          "text": "Bacteria rapidly evolve antibiotic resistance because they possess a built-in mechanism of **antibiotic-induced selection** that acts as a \"matter of course\" for survival. When exposed to a drug, the population faces immediate pressure: resistant mutants are selected for, while susceptible cells are eliminated. This is not a random drift but a deterministic filter where the drug's presence directly dictates which genotypes survive.\n\nThe causal mechanism relies on **mutation rates** and **selection coefficients**. Bacteria mutate at a fixed rate; the drug does not create resistance but simply removes non-resistant variants. The surviving population is now genetically distinct, possessing the specific resistance genes (e.g., *bla* genes, efflux pumps) that were rare before. This explains the rapid rise of resistance: the drug acts as a selective agent, not a random force.\n\n**Predictive Power** is high: one should observe a sharp increase in resistance frequency within a single generation of drug exposure, and one should observe a decrease in susceptibility rates. Conversely, one should **not** observe resistance spreading randomly across unrelated populations without drug pressure, nor should one observe resistance appearing spontaneously in drug-free environments.\n\n**Parsimony** is achieved by assuming a single genetic mechanism (e.g., a specific mutation in the *gyrA* gene) and a single selection pressure (the drug). No ad-hoc patches are needed to explain why resistance is so prevalent.\n\n**Popperian Falsifiability** is explicit: if a drug is administered and the population remains 100% susceptible despite the drug's presence, the hypothesis that the drug selects for resistance is falsified.\n\n**Algorithmic Compression** unifies diverse observations (mutation rates, drug concentrations, survival times) into a single generative principle: *Resistance frequency = f(Mutation Rate × Drug Concentration × Selection Coefficient).*\n\n**Deutschian Hard-to-V",
+          "tokens": 384
         }
       }
     },
@@ -867,6 +1023,10 @@
         "B0": {
           "text": "Heating increases the speed of most chemical reactions primarily by increasing the kinetic energy of the reactant molecules. According to the kinetic molecular theory, as temperature rises, molecules move faster and collide with greater force and frequency. This heightened energy allows a larger proportion of collisions to overcome the activation energy barrier required for a reaction to occur. Consequently, the rate of successful collisions increases significantly, leading to a faster reaction rate.\n\nFurthermore, heating often increases the number of effective collisions by promoting the formation of more energetic species. In many reactions, especially those involving gases or liquids, higher temperatures can also increase the concentration of dissolved reactants or alter the physical state of reactants, making them more accessible. However, this effect is not universal; some reactions, particularly those with negative activation energy or those involving complex mechanisms like enzyme-catalyzed processes, may slow down or reach equilibrium differently under extreme heat. Despite these exceptions, the general rule holds that thermal energy directly correlates with reaction velocity by facilitating the necessary molecular collisions.",
           "tokens": 204
+        },
+        "B1": {
+          "text": "Heating accelerates chemical reactions primarily by increasing the kinetic energy of reactant molecules, which directly increases the frequency of successful collisions. According to the Arrhenius equation, this raises the number of molecules exceeding the activation energy threshold ($E_a$) required for the reaction to proceed. Consequently, the reaction rate increases exponentially with temperature.\n\nThis mechanism explains why specific observations occur:\n*   **Expected Observation:** At higher temperatures, the reaction rate should increase significantly, and the activation energy barrier should be overcome more frequently.\n*   **Forbidden Observation:** If the reaction were limited by diffusion rather than activation energy, heating would not accelerate the rate; instead, it would slow it down due to viscosity changes.\n\nThe underlying mechanism involves the thermal agitation of molecules. As temperature rises, the distribution of molecular speeds shifts toward higher velocities. This is a direct consequence of the equipartition theorem in statistical mechanics, where energy is distributed among degrees of freedom.\n\n**Falsifiability:**\nA concrete test to refute this is to observe a reaction where the rate increases with temperature but the activation energy is found to be zero or negative. If the rate increases with temperature, the activation energy must be positive. If the rate decreases with temperature despite the presence of a barrier, the hypothesis that thermal energy overcomes the barrier is falsified.\n\n**Parsimony:**\nThe explanation relies on a single fundamental principle: temperature is a measure of average kinetic energy, and reactions require a minimum threshold of kinetic energy to overcome activation barriers. No additional ad-hoc variables are needed.\n\n**Algorithmic Compression:**\nThe generative rule is: $Rate \\propto \\exp(-E_a / k_B T)$. This single formula compresses the relationship between temperature, activation energy, and reaction rate into a compact, unified mathematical structure.\n\n**Deutschian Hard-to-Vary Structure:**\nThe functional role",
+          "tokens": 384
         }
       }
     }
