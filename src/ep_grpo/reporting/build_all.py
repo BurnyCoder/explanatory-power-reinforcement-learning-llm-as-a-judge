@@ -349,13 +349,14 @@ def _draw_eval_figures(
             ax.plot(angles, vals, linewidth=2.0, label=rid)
             ax.fill(angles, vals, alpha=0.08)
         ax.set_xticks(angles[:-1])
-        ax.set_xticklabels(CRIT_SHORT_LABELS, fontsize=8.5)
+        ax.set_xticklabels(CRIT_SHORT_LABELS, fontsize=8.8)
+        ax.tick_params(axis="x", pad=16)
         ax.set_ylim(0, 2.0)
         ax.set_title("9-Criterion Explanatory Power Profile (Held-Out Phi-4 Judge, 0–2)",
-                     fontsize=11.5, fontweight="bold", pad=18)
-        ax.legend(loc="upper right", bbox_to_anchor=(1.28, 1.12))
+                     fontsize=11.5, fontweight="bold", pad=24)
+        ax.legend(loc="upper right", bbox_to_anchor=(1.22, 1.12))
         fig.tight_layout()
-        fig.savefig(figures_dir / "nine_criteria_radar.png", dpi=200)
+        fig.savefig(figures_dir / "nine_criteria_radar.png", dpi=200, bbox_inches="tight", pad_inches=0.25)
         plt.close(fig)
 
     # 3. Goodhart Hacking Analysis + Length vs. Compression Efficiency
