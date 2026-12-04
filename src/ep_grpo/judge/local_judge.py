@@ -460,6 +460,65 @@ class LocalModelJudge:
         )
         return [parse_pairwise_response(raw) for raw in raws]
 
+    def pairwise_logodds_ab(self, question: str, response_a: str, response_b: str) -> float:
+        """Compute exact next-token log-odds `logit('A') - logit('B')` at winner position.
+
+        Global context:
+            Implements Dubois et al. (2024, Length-Controlled AlpacaEval,
+            https://arxiv.org/abs/2404.04475) continuous log-probability pairwise
+            preference, eliminating `<think>` truncation and discrete tie collapse.
+        """
+        msgs = build_pairwise_blind_messages(question, response_a, response_b)
+        if self.cache is not None:
+            cached = self.cache.get(self._active_model_id, "pairwise_logodds", msgs)
+            if isinstance(cached, dict) and "logodds_ab" in cached:
+                return float(cached["logodds_ab"])
+
+        self.load()
+        import torch
+
+        prompt_text = self._format_messages(msgs) + '{"winner": "'
+        inputs = self._tokenizer(
+            prompt_text, return_tensors="pt", truncation=True, max_length=2560
+        )
+        device = torch.device("cuda:0") if torch.cuda.is_available() else torch.device("cpu")
+        inputs = {k: v.to(device) for k, v in inputs.items()}
+        id_a = self._tokenizer.encode("A", add_special_tokens=False)[0]
+        id_b = self._tokenizer.encode("B", add_special_tokens=False)[0]
+        with torch.inference_mode():
+            logits = self._model(**inputs).logits[0, -1].float()
+            val = float((logits[id_a] - logits[id_b]).item())
+        if self.cache is not None:
+            self.cache.set(
+                self._active_model_id, "pairwise_logodds", msgs, {"logodds_ab": val}
+            )
+        return val
+
+    def pairwise_debiased_win_prob(
+        self, question: str, candidate: str, baseline: str
+    ) -> dict[str, float]:
+        """Compute position-debiased continuous win probability via exact AB/BA swap.
+
+        Global context:
+            Averaging `0.5 * (logodds(cand, base) - logodds(base, cand))` algebraically
+            cancels any additive slot-A vs. slot-B position bias to zero before
+            passing continuous win probabilities into Dubois et al. (2024) LC-WR.
+        """
+        d_ab = self.pairwise_logodds_ab(question, candidate, baseline)
+        d_ba = self.pairwise_logodds_ab(question, baseline, candidate)
+        quality_logodds = 0.5 * (d_ab - d_ba)
+        pos_bias = 0.5 * (d_ab + d_ba)
+        clamped = max(-20.0, min(20.0, quality_logodds))
+        win_prob = 1.0 / (1.0 + math.exp(-clamped))
+        # Position-consistent iff both orderings agree on direction (or near-tie).
+        consistent = 1.0 if ((d_ab > 0.0 and d_ba < 0.0) or (d_ab < 0.0 and d_ba > 0.0)) else 0.0
+        return {
+            "win_score": win_prob,
+            "quality_logodds": quality_logodds,
+            "pos_bias": pos_bias,
+            "consistent": consistent,
+        }
+
     def conditional_log2_prob(self, context_text: str, target_text: str) -> tuple[float, int]:
         """Compute exact log2 P(target_text | context_text) and target token count.
 
