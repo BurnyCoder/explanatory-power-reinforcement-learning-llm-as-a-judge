@@ -72,7 +72,13 @@ def test_curated_traps_probes_and_balanced_mcqs() -> None:
         assert 15 <= idx_count <= 45
 
 
-from ep_grpo.data.datasets import _extract_causalista_scenario, _strip_think_tags
+from ep_grpo.data.datasets import (
+    _extract_causalista_scenario,
+    _strip_think_tags,
+    clean_hidden_observation,
+    is_ood_text,
+    strip_prompt_wrapper,
+)
 
 
 def test_offline_split_builder_enforces_zero_ood_in_train(tmp_path) -> None:
@@ -81,7 +87,7 @@ def test_offline_split_builder_enforces_zero_ood_in_train(tmp_path) -> None:
     payload = build_frozen_dataset_splits(out, offline_synthetic_fallback=True)
     assert out.exists()
     assert payload["counts"]["train"] > 0
-    assert all(not is_ood_domain(x["domain"]) for x in payload["train"])
+    assert all(not is_ood_domain(x["domain"]) and not is_ood_text(x["prompt"]) for x in payload["train"])
 
 
 def test_causalista_and_openscience_cleaners() -> None:
@@ -91,3 +97,56 @@ def test_causalista_and_openscience_cleaners() -> None:
     assert "## Question" in cleaned
     assert "JSON only" not in cleaned
     assert _strip_think_tags("<think>hidden scratchpad</think> Final causal answer.") == "Final causal answer."
+
+
+def test_wrapper_stripped_dedup_ood_text_and_clean_observations() -> None:
+    """Regression tests (M5 & C5b): strip wrappers before dedup, block OOD topics, clean T2-T4 obs."""
+    eval_texts = [
+        "Why do certain colors evoke specific feelings?",
+        "Why does ice float in liquid water?",
+    ]
+    train_items = [
+        ExplanatoryExample(
+            "t1_dup", "T1", "s", "psychology", "train",
+            "Why do certain colors provoke specific feelings? Provide a clear scientific explanation detailing the causal mechanism, observable predictions, and what evidence could falsify it.",
+        ),
+        ExplanatoryExample(
+            "t2_dup", "T2", "s", "stem_sciq", "train",
+            "Answer and causally explain the underlying scientific mechanism: Why does ice float in liquid water?",
+        ),
+        ExplanatoryExample(
+            "t2_ok", "T2", "s", "stem_sciq", "train",
+            "Answer and causally explain the underlying scientific mechanism: How does ATP hydrolysis power myosin cross-bridge cycling?",
+        ),
+    ]
+    clean, stats = deduplicate_train_against_eval(train_items, eval_texts, cosine_threshold=0.80)
+    assert [x.example_id for x in clean] == ["t2_ok"]
+    assert stats["exact_eval_dropped"] == 1
+    assert stats["tfidf_near_dups_dropped"] == 1
+
+    # OOD topic regex catches astronomy, evolutionary biology, and economics across task families.
+    assert is_ood_text("In a phylogenetic analysis of sympatric speciation...") is True
+    assert is_ood_text("Galileo used a telescope to observe moons orbiting Jupiter.") is True
+    assert is_ood_text("Why does inflation rise during fiscal policy expansion?") is True
+    assert is_ood_text("How does hydrogen bonding raise the boiling point of water?") is False
+
+    # Wrapper stripping removes task boilerplate cleanly.
+    assert strip_prompt_wrapper(train_items[1].prompt) == "Why does ice float in liquid water?"
+
+    # Clean observation formatting removes raw JSON syntax and textbook numbering headers.
+    t4_raw = (
+        'Ground-truth causal identification: {\n  "columns": [\n'
+        '    {"column": "uso_dados", "role": "confounder", "reason": "It influences both X and Y."}\n'
+        '  ]\n}'
+    )
+    t4_clean = clean_hidden_observation("T4", t4_raw)
+    assert "{" not in t4_clean and "uso_dados is a confounder" in t4_clean
+
+    t2_clean = clean_hidden_observation(
+        "T2", "Answer: rays. Evidence: 25.1 Light travels in straight rays in homogeneous media."
+    )
+    assert not t2_clean.startswith("Answer:") and not t2_clean.startswith("25.1")
+    assert "Light travels in straight rays" in t2_clean
+
+    t3_clean = clean_hidden_observation("T3", "Expected scientific answer: bacteria.")
+    assert "Expected scientific answer" not in t3_clean and "bacteria" in t3_clean
