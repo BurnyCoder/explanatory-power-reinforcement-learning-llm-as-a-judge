@@ -1,10 +1,11 @@
 # Planned Run Matrix (`EP-GRPO`)
 
-**Date:** December 3, 2026  
-**Execution Mode:** 100% Local on NVIDIA GeForce RTX 5070 Laptop GPU (8 GB VRAM, Blackwell `sm_120`) + 32 GB RAM via WSL2 Ubuntu (`\$0.00` cloud API cost).  
-**Base Policy:** `Qwen/Qwen3.5-2B` (non-thinking mode `enable_thinking=False`; LoRA `r=16, alpha=32`, gradient checkpointing, paged 8-bit AdamW, `num_generations=4`, `max_completion_length=512`, `lr=5e-6`, `beta=0.04`, resumable checkpoints every 25 steps).  
-**Online Local Judge:** `google/gemma-4-E4B-it` (4-bit quantized, GPU/RAM offload-swap + SQLite disk cache; fallback `google/gemma-4-E2B-it`).  
-**Held-Out Local Evaluators:** `microsoft/Phi-4-mini-instruct` (objective MDL, predictive transfer, $\Delta_{\text{HTV}}$, $\mathcal{E}_{SS}$, $\varepsilon^*$, independent rubric), `microsoft/Phi-4-mini-flash-reasoning` (fallback `Phi-4-mini-reasoning`; blind pairwise LC-WR), and `Qwen/Qwen3.5-4B` (same-family self-preference audit).
+**Date:** December 3, 2026 *(Updated December 6, 2026 after pre-training independent audit)*  
+**Execution Mode:** 100% Local on NVIDIA GeForce RTX 5070 Laptop GPU (8 GB VRAM, Blackwell `sm_120`) + 32 GB RAM via WSL2 Ubuntu (`$0.00` cloud API cost).  
+**Base Policy:** `Qwen/Qwen3.5-2B` (4-bit QLoRA, non-thinking mode `enable_thinking=False`; LoRA `r=16, alpha=32`, gradient checkpointing, paged 8-bit AdamW, `num_generations=4`, `max_completion_length=512`, `lr=5e-6`, `beta=0.04`, resumable checkpoints every 25 steps).  
+**Online Local Judge:** `google/gemma-4-E4B-it` (4-bit NF4 + O(1) CPU-PLE row-gather co-resident in 3.24 GB VRAM + SQLite disk cache; `ep_rubric_v3`).  
+**Held-Out Local Evaluators:** `microsoft/Phi-4-mini-instruct` (calibrated AB/BA continuous log-odds LC-WR, BPE-safe objective MDL on curated probes + real test items, predictive transfer, validated $\Delta_{\text{HTV}}$, wording-matched $\mathcal{E}_{SS}$ / $\varepsilon^*$, secondary pointwise rubric), and `Qwen/Qwen3.5-4B` (stratified `n=66` same-family self-preference audit).  
+**Anti-Forgetting Sample Size:** `--af-max 300` (`ARC-Challenge` + `SciQ`, `N=300` each).
 
 ---
 

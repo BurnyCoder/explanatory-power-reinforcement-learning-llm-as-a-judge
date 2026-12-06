@@ -14,6 +14,13 @@ from ep_grpo.data import (
     get_t6_abduction_items,
     is_ood_domain,
 )
+from ep_grpo.data.datasets import (
+    _extract_causalista_scenario,
+    _strip_think_tags,
+    clean_hidden_observation,
+    is_ood_text,
+    strip_prompt_wrapper,
+)
 
 
 def test_deduplication_purges_exact_and_tfidf_near_duplicates() -> None:
@@ -70,15 +77,6 @@ def test_curated_traps_probes_and_balanced_mcqs() -> None:
     assert set(ans_counts.keys()) == {0, 1, 2, 3}
     for idx_count in ans_counts.values():
         assert 15 <= idx_count <= 45
-
-
-from ep_grpo.data.datasets import (
-    _extract_causalista_scenario,
-    _strip_think_tags,
-    clean_hidden_observation,
-    is_ood_text,
-    strip_prompt_wrapper,
-)
 
 
 def test_offline_split_builder_enforces_zero_ood_in_train(tmp_path) -> None:
