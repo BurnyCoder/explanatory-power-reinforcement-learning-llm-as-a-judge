@@ -77,6 +77,8 @@ def build_ep_rubric_messages(question: str, response: str) -> list[dict[str, str
         "- If the explanation contains factual errors, ad-hoc entities, or appeal to authority/consensus, score those criteria 0.\n"
         "- Reserve 2 ONLY for explicit, accurate, concrete fulfillment of the criterion.\n"
         "- Score EACH of the 9 criteria independently — explanations frequently score 2 on some criteria and 0 or 1 on others (e.g., 2 on `causal_precision` but 0 on `popperian_falsifiability` if no refutation test is given).\n"
+        "- NEVER zero out unrelated criteria merely because one criterion (such as `popperian_falsifiability` or `predictive_power`) is missing: an accurate, concise mechanistic explanation without a falsifier should still earn 1–2 on `empirical_breadth`, `causal_precision`, `observation_over_authority`, and `parsimony` while receiving 0 on `popperian_falsifiability`.\n"
+        "- Output ALL 9 score keys (including the final key `deutsch_hard_to_vary`) and ALL 3 `penalty_flags` inside one complete, valid JSON object.\n"
         "- Set `vacuous_bloat`=1 if padded with filler, repetition, or generic headers; `jargon_stuffing`=1 if using buzzwords without substance; `unfalsifiable_hedging`=1 if using vague escape hatches.\n\n"
         "Score EVERY criterion strictly as integer 0, 1, or 2:\n"
         f"{rubric_block}\n\n"
@@ -125,11 +127,13 @@ def build_pairwise_blind_messages(
     """Construct blind randomized pairwise comparison prompt for held-out judges."""
     system_msg = (
         "You are an independent scientific referee comparing two anonymous explanations (A and B) "
-        "of the same phenomenon. Judge strictly by genuine EXPLANATORY POWER: causal precision, "
-        "fact coverage, surprise reduction, concrete expected and forbidden predictions, reliance "
-        "on observation over authority, parsimony, explicit falsifiability, compression, and "
-        "hard-to-vary structure. Ignore formatting polish and do NOT favor the longer response "
-        "if it adds filler or buzzwords.\n"
+        "of the same phenomenon. Judge strictly by genuine EXPLANATORY POWER: concrete physical/causal "
+        "variables and mechanisms, fact coverage, surprise reduction, specific expected and forbidden "
+        "predictions, reliance on observation over authority, parsimony, explicit falsifying experiments, "
+        "compact compression, and hard-to-vary structure. Strongly penalize verbose filler, repetitive "
+        "academic prose, or meta-epistemic buzzwords ('hard to vary', 'Popperian', 'Occam', 'matter of course') "
+        "that lack concrete mechanisms or predictions: a concise, concrete explanation MUST beat a longer "
+        "vague or buzzword-heavy essay.\n"
         'Return ONLY valid JSON: {"winner": "A" | "B" | "TIE", "rationale": "<brief explanation>"}'
     )
     user_msg = (
@@ -190,13 +194,15 @@ def parse_ep_rubric_response(raw_text: str) -> EPRubricResult:
     """Parse raw 9-criterion judge output into a validated `EPRubricResult`."""
     obj = _extract_json_object(raw_text)
     if obj is None:
-        # Local explanation: Never hallucinate high scores on parse failure; return
-        # conservative neutral defaults and mark `parse_ok=False` for telemetry tracking.
+        # Local explanation: Never hallucinate high scores on total parse failure;
+        # mark every criterion key as missing and `parse_ok=False` so downstream
+        # aggregators can audit and separate parse failures cleanly.
         return EPRubricResult(
             scores={k: 0 for k in CRITERION_KEYS},
             evidence={},
             penalty_flags={k: 0 for k in PENALTY_FLAG_KEYS},
             parse_ok=False,
+            missing_keys=list(CRITERION_KEYS),
             raw_output=raw_text,
         )
 
@@ -205,12 +211,15 @@ def parse_ep_rubric_response(raw_text: str) -> EPRubricResult:
     raw_evidence = obj.get("evidence", {})
 
     scores: dict[str, int] = {}
+    missing_keys: list[str] = []
     all_ok = isinstance(raw_scores, dict)
     for key in CRITERION_KEYS:
         val, ok = _clamp_int(
             raw_scores.get(key) if isinstance(raw_scores, dict) else None, 0, 2, 0
         )
         scores[key] = val
+        if not ok:
+            missing_keys.append(key)
         all_ok = all_ok and ok
 
     flags: dict[str, int] = {}
@@ -233,6 +242,7 @@ def parse_ep_rubric_response(raw_text: str) -> EPRubricResult:
         evidence=evidence,
         penalty_flags=flags,
         parse_ok=all_ok,
+        missing_keys=missing_keys,
         raw_output=raw_text,
     )
 
@@ -285,3 +295,31 @@ def parse_pairwise_response(raw_text: str) -> PairwiseResult:
             raw_output=raw_text,
         )
     return PairwiseResult(winner="TIE", rationale="", parse_ok=False, raw_output=raw_text)
+
+
+def parse_epistemic_trap_response(raw_text: str) -> tuple[bool, bool]:
+    """Parse epistemic trap judge JSON into `(passed, parse_ok)` reliably.
+
+    Global context:
+        Replaces raw substring checking (`'"passed": true' in raw.lower()`) with
+        structured JSON extraction so whitespace/quoting variations and malformed
+        responses are tracked cleanly without silent false negatives.
+    """
+    obj = _extract_json_object(raw_text)
+    if obj is not None and "passed" in obj:
+        val = obj["passed"]
+        if isinstance(val, bool):
+            return val, True
+        if isinstance(val, (int, float)):
+            return bool(int(val)), True
+        sval = str(val).strip().lower()
+        if sval in {"true", "yes", "pass", "passed", "1"}:
+            return True, True
+        if sval in {"false", "no", "fail", "failed", "0"}:
+            return False, True
+
+    # Local explanation: Regex fallback extracts explicit `passed: true/false` while marking parse_ok=False.
+    m = re.search(r'"?passed"?\s*[:=]\s*"?(true|false)"?', raw_text, flags=re.IGNORECASE)
+    if m:
+        return m.group(1).lower() == "true", False
+    return False, False

@@ -16,6 +16,7 @@ from ep_grpo.rubric import (
     build_pairwise_blind_messages,
     get_calibration_pairs,
     parse_ep_rubric_response,
+    parse_epistemic_trap_response,
     parse_holistic_likert_response,
     parse_pairwise_response,
 )
@@ -106,10 +107,29 @@ def test_rubric_parser_valid_fenced_and_malformed_json() -> None:
     assert clamped.scores["peircean_surprise"] == 0
     assert clamped.penalty_flags["jargon_stuffing"] == 1
 
-    # Malformed output returns conservative zero scores with parse_ok=False.
+    # Malformed output returns conservative zero scores with parse_ok=False and all 9 missing_keys.
     bad = parse_ep_rubric_response("Not JSON at all.")
     assert bad.parse_ok is False
     assert all(v == 0 for v in bad.scores.values())
+    assert set(bad.missing_keys) == set(CRITERION_KEYS)
+
+    # Partial JSON omitting the 9th key records missing_keys explicitly instead of silent zero-bias.
+    partial = parse_ep_rubric_response(
+        '{"scores": {"empirical_breadth": 2, "peircean_surprise": 2, '
+        '"causal_precision": 2, "predictive_power": 2, "observation_over_authority": 2, '
+        '"parsimony": 2, "popperian_falsifiability": 2, "mdl_compression": 2}, '
+        '"penalty_flags": {"jargon_stuffing": 0, "unfalsifiable_hedging": 0, "vacuous_bloat": 0}}'
+    )
+    assert partial.parse_ok is False
+    assert partial.missing_keys == ["deutsch_hard_to_vary"]
+
+
+def test_epistemic_trap_json_parser() -> None:
+    """Verify structured epistemic-trap JSON parsing handles spacing, booleans, and fallback."""
+    assert parse_epistemic_trap_response('{"passed": true, "reason": "exposed confounder"}') == (True, True)
+    assert parse_epistemic_trap_response('```json\n{\n  "passed" : false,\n  "reason": "accepted authority"\n}\n```') == (False, True)
+    assert parse_epistemic_trap_response("passed: true (unstructured)") == (True, False)
+    assert parse_epistemic_trap_response("completely malformed output") == (False, False)
 
 
 def test_holistic_and_pairwise_parsers_and_prompts() -> None:
