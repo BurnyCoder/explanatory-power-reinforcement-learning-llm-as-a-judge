@@ -472,8 +472,8 @@ class LocalModelJudge:
         msgs = build_ep_rubric_messages(question, response)
         # Local explanation: 384-token budget prevents mid-JSON truncation of the 9th
         # criterion (`deutsch_hard_to_vary`) and penalty flags on Phi-4/Gemma 4;
-        # `ep_rubric_v2` isolates clean post-audit outputs from pre-fix cache rows.
-        raw = self.generate_chat(msgs, mode="ep_rubric_v2", max_new_tokens=384)
+        # `ep_rubric_v3` isolates the post-audit anti-buzzword 9-key JSON prompt.
+        raw = self.generate_chat(msgs, mode="ep_rubric_v3", max_new_tokens=384)
         return parse_ep_rubric_response(raw)
 
     def score_ep_rubric_batch(
@@ -482,7 +482,7 @@ class LocalModelJudge:
         """Batch-evaluate multiple `(question, response)` pairs on GPU for 4x throughput."""
         msgs_list = [build_ep_rubric_messages(q, r) for q, r in pairs]
         raws = self.generate_chat_batch(
-            msgs_list, mode="ep_rubric_v2", max_new_tokens=384, batch_size=batch_size
+            msgs_list, mode="ep_rubric_v3", max_new_tokens=384, batch_size=batch_size
         )
         return [parse_ep_rubric_response(raw) for raw in raws]
 

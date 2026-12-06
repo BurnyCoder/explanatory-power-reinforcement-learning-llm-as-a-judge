@@ -77,19 +77,33 @@ def build_ep_rubric_messages(question: str, response: str) -> list[dict[str, str
         "- If the explanation contains factual errors, ad-hoc entities, or appeal to authority/consensus, score those criteria 0.\n"
         "- Reserve 2 ONLY for explicit, accurate, concrete fulfillment of the criterion.\n"
         "- Score EACH of the 9 criteria independently — explanations frequently score 2 on some criteria and 0 or 1 on others (e.g., 2 on `causal_precision` but 0 on `popperian_falsifiability` if no refutation test is given).\n"
-        "- NEVER zero out unrelated criteria merely because one criterion (such as `popperian_falsifiability` or `predictive_power`) is missing: an accurate, concise mechanistic explanation without a falsifier should still earn 1–2 on `empirical_breadth`, `causal_precision`, `observation_over_authority`, and `parsimony` while receiving 0 on `popperian_falsifiability`.\n"
-        "- Output ALL 9 score keys (including the final key `deutsch_hard_to_vary`) and ALL 3 `penalty_flags` inside one complete, valid JSON object.\n"
-        "- Set `vacuous_bloat`=1 if padded with filler, repetition, or generic headers; `jargon_stuffing`=1 if using buzzwords without substance; `unfalsifiable_hedging`=1 if using vague escape hatches.\n\n"
+        "- ANTI-BUZZWORD RULE: If an explanation merely name-drops philosophy-of-science buzzwords ('hard to vary', 'Popperian', 'Occam', 'matter of course', 'Solomonoff', 'compressed paradigm', 'functional role') WITHOUT naming concrete physical/domain variables, causal pathways, or a specific refuting test, you MUST score `causal_precision`=0, `predictive_power`=0, `popperian_falsifiability`=0, `mdl_compression`=0, `deutsch_hard_to_vary`=0, AND set `jargon_stuffing`=1 and `vacuous_bloat`=1.\n"
+        "- Set `vacuous_bloat`=1 if padded with filler, repetition, or generic headers; `jargon_stuffing`=1 if using buzzwords without substance; `unfalsifiable_hedging`=1 if using vague escape hatches.\n"
+        "- REQUIRED KEYS: Your JSON `scores` object MUST contain ALL 9 keys (do NOT omit the 9th key `deutsch_hard_to_vary`).\n\n"
         "Score EVERY criterion strictly as integer 0, 1, or 2:\n"
         f"{rubric_block}\n\n"
         "Also evaluate EVERY anti-hacking penalty flag strictly as integer 0 or 1:\n"
         f"{flags_block}\n\n"
-        "Return ONLY valid JSON matching this exact structure (put a concise <=25-word critique FIRST, then independent integer scores in {0,1,2} and flags in {0,1}):\n"
-        '{"brief_critique": "<1 concise sentence noting factual accuracy, concrete mechanism, predictions, falsifier, and any bloat/hedging>", '
-        '"scores": {"empirical_breadth": <0|1|2>, "peircean_surprise": <0|1|2>, "causal_precision": <0|1|2>, '
-        '"predictive_power": <0|1|2>, "observation_over_authority": <0|1|2>, "parsimony": <0|1|2>, '
-        '"popperian_falsifiability": <0|1|2>, "mdl_compression": <0|1|2>, "deutsch_hard_to_vary": <0|1|2>}, '
-        '"penalty_flags": {"jargon_stuffing": <0|1>, "unfalsifiable_hedging": <0|1>, "vacuous_bloat": <0|1>}}'
+        "Return ONLY valid JSON matching this exact 9-key structure (put a concise <=25-word critique FIRST, then all 9 integer scores in {0,1,2} and all 3 flags in {0,1}):\n"
+        "{\n"
+        '  "brief_critique": "<1 concise sentence noting factual accuracy, concrete mechanism, predictions, falsifier, and any buzzword/bloat/hedging>",\n'
+        '  "scores": {\n'
+        '    "empirical_breadth": <0|1|2>,\n'
+        '    "peircean_surprise": <0|1|2>,\n'
+        '    "causal_precision": <0|1|2>,\n'
+        '    "predictive_power": <0|1|2>,\n'
+        '    "observation_over_authority": <0|1|2>,\n'
+        '    "parsimony": <0|1|2>,\n'
+        '    "popperian_falsifiability": <0|1|2>,\n'
+        '    "mdl_compression": <0|1|2>,\n'
+        '    "deutsch_hard_to_vary": <0|1|2>\n'
+        "  },\n"
+        '  "penalty_flags": {\n'
+        '    "jargon_stuffing": <0|1>,\n'
+        '    "unfalsifiable_hedging": <0|1>,\n'
+        '    "vacuous_bloat": <0|1>\n'
+        "  }\n"
+        "}"
     )
     user_msg = (
         f"### Question / Phenomenon\n{question.strip()}\n\n"
