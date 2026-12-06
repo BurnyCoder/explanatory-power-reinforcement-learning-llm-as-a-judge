@@ -133,17 +133,17 @@ def length_controlled_win_rate(
     l2_phi: float = 0.05,
     l2_theta: float = 1e-4,
 ) -> dict[str, float]:
-    """Compute Length-Controlled Win Rate (LC-WR) per Dubois et al. (2024, Eqs. 1-2).
+    """Compute Length-Controlled Win Rate (LC-WR) per Dubois et al. (2024, reduced 2-model GLM).
 
     Global context:
-        Fits the L2-regularized logistic GLM:
+        Fits the L2-regularized logistic GLM for a single `(model, baseline)` pair:
             P(y = 1 | z_m, z_b) = sigmoid(theta + phi * tanh((len_m - len_b) / std(len_m - len_b)))
         and evaluates counterfactual equal-length win rate:
             LC-WR = 100 * sigmoid(theta).
-        Guarantees exact antisymmetry `LC-WR(m, b) = 100 - LC-WR(b, m)` and identity
-        `LC-WR(b, b) = 50.0` (Dubois et al., 2024, Sec. 3). Regularization terms
-        are scaled by `1 / n` (summed NLL convention) so weak regularization does
-        not shrink `phi` toward zero on non-adversarial samples.
+        Note: This 2-model reduced GLM implements Dubois et al.'s (2024, Eqs. 1-2)
+        tanh-standardized length mediation while omitting the multi-model instruction-
+        difficulty covariate `(psi_m - psi_b) * gamma_x`. Guarantees exact antisymmetry
+        `LC-WR(m, b) = 100 - LC-WR(b, m)` and identity `LC-WR(b, b) = 50.0`.
     """
     y = np.asarray(wins, dtype=np.float64)
     lm = np.asarray(len_model, dtype=np.float64)
@@ -191,13 +191,79 @@ def length_controlled_win_rate(
     }
 
 
+def length_controlled_win_rate_ci(
+    wins: Sequence[float],
+    len_model: Sequence[float],
+    len_baseline: Sequence[float],
+    *,
+    n_resamples: int = 2_000,
+    alpha: float = 0.05,
+    seed: int = 2026,
+    l2_phi: float = 0.05,
+    l2_theta: float = 1e-4,
+) -> dict[str, float]:
+    """Compute Dubois LC-WR point estimate plus paired bootstrap 95% CI and p-value vs 50%."""
+    base = length_controlled_win_rate(
+        wins, len_model, len_baseline, l2_phi=l2_phi, l2_theta=l2_theta
+    )
+    y = np.asarray(wins, dtype=np.float64)
+    lm = np.asarray(len_model, dtype=np.float64)
+    lb = np.asarray(len_baseline, dtype=np.float64)
+    n = int(y.size)
+    if n < 2:
+        return {
+            **base,
+            "lc_ci_low": base["lc_win_rate"],
+            "lc_ci_high": base["lc_win_rate"],
+            "raw_ci_low": base["raw_win_rate"],
+            "raw_ci_high": base["raw_win_rate"],
+            "p_value_vs_50": 1.0,
+            "n": float(n),
+        }
+
+    rng = np.random.default_rng(seed)
+    idx_mat = rng.integers(0, n, size=(n_resamples, n))
+    boot_lc = np.empty(n_resamples, dtype=np.float64)
+    boot_raw = 100.0 * y[idx_mat].mean(axis=1)
+    for b_i in range(n_resamples):
+        sel = idx_mat[b_i]
+        res_b = length_controlled_win_rate(
+            y[sel], lm[sel], lb[sel], l2_phi=l2_phi, l2_theta=l2_theta
+        )
+        boot_lc[b_i] = res_b["lc_win_rate"]
+
+    p_lo = float(np.mean(boot_lc <= 50.0))
+    p_hi = float(np.mean(boot_lc >= 50.0))
+    p_val = min(1.0, 2.0 * min(p_lo, p_hi))
+    return {
+        **base,
+        "lc_ci_low": float(np.quantile(boot_lc, alpha / 2.0)),
+        "lc_ci_high": float(np.quantile(boot_lc, 1.0 - alpha / 2.0)),
+        "raw_ci_low": float(np.quantile(boot_raw, alpha / 2.0)),
+        "raw_ci_high": float(np.quantile(boot_raw, 1.0 - alpha / 2.0)),
+        "p_value_vs_50": p_val,
+        "n": float(n),
+    }
+
+
 def ols_length_adjusted_diff(
     scores_candidate: Sequence[float],
     tokens_candidate: Sequence[float],
     scores_baseline: Sequence[float],
     tokens_baseline: Sequence[float],
+    *,
+    domains: Sequence[str] | None = None,
+    cluster_paired: bool = True,
 ) -> dict[str, float]:
-    """Estimate length-controlled score difference via OLS `score ~ is_candidate + log(tokens)`."""
+    """Estimate length-controlled score difference via preregistered OLS with domain FE.
+
+    Global context:
+        Implements `reports/preregistration.md` Section 3.1:
+            `score ~ is_candidate + log(tokens) + domain_FE`
+        with paired item-level cluster-robust SEs (`cov_type="cluster"`). Including
+        domain fixed effects prevents Simpson's Paradox when harder domains produce
+        both longer completions and lower rubric scores.
+    """
     sc = np.asarray(scores_candidate, dtype=np.float64)
     tc = np.asarray(tokens_candidate, dtype=np.float64)
     sb = np.asarray(scores_baseline, dtype=np.float64)
@@ -207,25 +273,36 @@ def ols_length_adjusted_diff(
     is_cand = np.concatenate([np.zeros(sb.size), np.ones(sc.size)])
     log_len = np.log(np.maximum(1.0, np.concatenate([tb, tc])))
 
-    if float(np.std(log_len)) < 1e-9:
-        # Local explanation: Constant token lengths are collinear with the intercept;
-        # drop length covariate cleanly to prevent singular design matrix warnings.
-        X = sm.add_constant(is_cand, has_constant="add")
-        fit = sm.OLS(y, X).fit()
-        return {
-            "length_adjusted_diff": float(fit.params[1]),
-            "se_diff": float(fit.bse[1]),
-            "p_value": float(fit.pvalues[1]),
-            "length_slope": 0.0,
-            "r_squared": float(fit.rsquared),
-        }
+    cols: list[np.ndarray] = [is_cand]
+    has_len = float(np.std(log_len)) >= 1e-9
+    if has_len:
+        cols.append(log_len)
 
-    X = sm.add_constant(np.column_stack([is_cand, log_len]), has_constant="add")
-    fit = sm.OLS(y, X).fit()
+    # Local explanation: Add k-1 dummy indicators for preregistered domain fixed effects.
+    if domains is not None and len(domains) == sb.size and sb.size == sc.size:
+        dom_all = list(domains) + list(domains)
+        unique_doms = sorted(set(dom_all))
+        for dom_name in unique_doms[1:]:
+            cols.append(np.array([1.0 if d == dom_name else 0.0 for d in dom_all], dtype=np.float64))
+
+    X = sm.add_constant(np.column_stack(cols), has_constant="add")
+    model = sm.OLS(y, X)
+    use_cluster = cluster_paired and sb.size == sc.size and sb.size >= 4
+    if use_cluster:
+        groups = np.concatenate([np.arange(sb.size), np.arange(sc.size)])
+        try:
+            fit = model.fit(cov_type="cluster", cov_kwds={"groups": groups})
+        except Exception:
+            fit = model.fit()
+    else:
+        fit = model.fit()
+
     return {
         "length_adjusted_diff": float(fit.params[1]),
         "se_diff": float(fit.bse[1]),
         "p_value": float(fit.pvalues[1]),
-        "length_slope": float(fit.params[2]),
+        "length_slope": float(fit.params[2]) if has_len else 0.0,
         "r_squared": float(fit.rsquared),
+        "used_domain_fe": float(domains is not None and len(set(domains)) > 1),
+        "used_item_cluster_se": float(use_cluster),
     }

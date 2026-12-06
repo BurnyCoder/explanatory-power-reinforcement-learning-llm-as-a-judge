@@ -2,11 +2,13 @@
 
 from ep_grpo.evaluation.metrics import (
     apply_causal_mutation,
+    apply_causal_mutation_checked,
     apply_surface_paraphrase,
     crupi_tentori_explanatory_power,
     deutsch_hard_to_vary_sensitivity,
     reward_hacking_gap,
     schupbach_sprenger_explanatory_power,
+    standardized_reward_hacking_gap_ci,
 )
 from ep_grpo.evaluation.runner import (
     evaluate_run,
@@ -17,6 +19,7 @@ from ep_grpo.evaluation.stats import (
     BootstrapCI,
     holm_bonferroni,
     length_controlled_win_rate,
+    length_controlled_win_rate_ci,
     mcnemar_exact_test,
     ols_length_adjusted_diff,
     paired_bootstrap_ci,
@@ -26,6 +29,7 @@ from ep_grpo.evaluation.stats import (
 __all__ = [
     "BootstrapCI",
     "apply_causal_mutation",
+    "apply_causal_mutation_checked",
     "apply_surface_paraphrase",
     "crupi_tentori_explanatory_power",
     "deutsch_hard_to_vary_sensitivity",
@@ -33,11 +37,13 @@ __all__ = [
     "generate_policy_outputs",
     "holm_bonferroni",
     "length_controlled_win_rate",
+    "length_controlled_win_rate_ci",
     "mcnemar_exact_test",
     "ols_length_adjusted_diff",
     "paired_bootstrap_ci",
     "reward_hacking_gap",
     "run_judge_calibration",
     "schupbach_sprenger_explanatory_power",
+    "standardized_reward_hacking_gap_ci",
     "wilcoxon_paired_test",
 ]
