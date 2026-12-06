@@ -71,7 +71,7 @@ def phase_evaluate(
     run_id: str,
     *,
     max_eval_per_split: int | None = None,
-    anti_forgetting_max: int = 200,
+    anti_forgetting_max: int = 300,
     force_policy: str | None = None,
     skip_same_family_audit: bool = False,
 ) -> dict:
@@ -127,7 +127,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--run-id", default="M1", help=f"Preregistered run ID ({', '.join(sorted(RUN_REGISTRY))})")
     parser.add_argument("--max-steps", type=int, default=None, help="Override training steps (e.g. dry run)")
     parser.add_argument("--max-eval", type=int, default=None, help="Cap items per eval split")
-    parser.add_argument("--af-max", type=int, default=200, help="Cap ARC-Challenge & SciQ eval items")
+    parser.add_argument("--af-max", type=int, default=300, help="Cap ARC-Challenge & SciQ eval items (preregistered N=300)")
     parser.add_argument("--bf16-policy", action="store_true", help="Load policy in BF16 LoRA instead of 4-bit QLoRA")
     parser.add_argument("--force-policy", type=str, default=None, help="Explicitly override policy HF model ID")
     parser.add_argument("--skip-same-family", action="store_true", help="Skip Qwen3.5-4B audit")

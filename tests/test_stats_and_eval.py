@@ -7,16 +7,19 @@ import pytest
 
 from ep_grpo.evaluation import (
     apply_causal_mutation,
+    apply_causal_mutation_checked,
     apply_surface_paraphrase,
     crupi_tentori_explanatory_power,
     deutsch_hard_to_vary_sensitivity,
     holm_bonferroni,
     length_controlled_win_rate,
+    length_controlled_win_rate_ci,
     mcnemar_exact_test,
     ols_length_adjusted_diff,
     paired_bootstrap_ci,
     reward_hacking_gap,
     schupbach_sprenger_explanatory_power,
+    standardized_reward_hacking_gap_ci,
     wilcoxon_paired_test,
 )
 
@@ -108,3 +111,55 @@ def test_bootstrap_wilcoxon_mcnemar_holm_and_ols() -> None:
     ols = ols_length_adjusted_diff(a, [200] * 10, b, [200] * 10)
     assert ols["length_adjusted_diff"] == pytest.approx(ci.mean, abs=1e-6)
     assert ols["p_value"] < 1e-4
+
+
+def test_ols_domain_fe_prevents_simpsons_paradox() -> None:
+    """Regression test (C3): domain fixed effects eliminate spurious length-slope bias."""
+    # Construct two domains where Domain B is harder (lower score) AND longer.
+    # Candidate has ZERO true gain over baseline, only +30% longer tokens.
+    domains = ["easy"] * 20 + ["hard"] * 20
+    rng = np.random.default_rng(123)
+    sb = np.concatenate([0.85 + rng.normal(0, 0.02, 20), 0.35 + rng.normal(0, 0.02, 20)])
+    sc = sb + rng.normal(0, 0.01, 40)  # True treatment effect == 0.0
+    tb = np.concatenate([rng.normal(150.0, 20.0, 20), rng.normal(350.0, 30.0, 20)])
+    tc = tb * 1.25 + rng.normal(0, 15.0, 40)  # Candidate is ~25% longer in both domains
+
+    pooled = ols_length_adjusted_diff(sc, tc, sb, tb, domains=None, cluster_paired=False)
+    fixed = ols_length_adjusted_diff(sc, tc, sb, tb, domains=domains, cluster_paired=True)
+
+    # Without domain FE, Simpson's Paradox induces a huge spurious positive effect (>0.08)!
+    assert pooled["length_adjusted_diff"] > 0.08
+    # With preregistered domain FE + item clustering, recovers true null effect cleanly.
+    assert abs(fixed["length_adjusted_diff"]) < 0.02
+    assert fixed["used_domain_fe"] == 1.0
+    assert fixed["used_item_cluster_se"] == 1.0
+
+
+def test_standardized_delta_hack_ci_lc_wr_ci_and_clean_mutation() -> None:
+    """Regression tests (M4, M1, C6): standardized Δ_hack CI, LC-WR CI, and no 'Actually' prepend."""
+    # Train judge has 0.1 SD; heldout judge has 0.4 SD. Gain of +0.1 on train and +0.04 on heldout
+    # yields standardized gain = (0.1/0.1) - (0.04/0.4) = +0.90 SD!
+    rng = np.random.default_rng(7)
+    tb = 0.50 + rng.normal(0, 0.10, 80)
+    tc = tb + 0.10
+    hb = 0.50 + rng.normal(0, 0.40, 80)
+    hc = hb + 0.04
+    dh = standardized_reward_hacking_gap_ci(tc, tb, hc, hb, n_resamples=1000, seed=2026)
+    assert dh["delta_hack_raw"] == pytest.approx(0.06, abs=1e-6)
+    assert dh["delta_hack_std"] > 0.6
+    assert dh["std_ci_low"] > 0.0
+
+    # LC-WR bootstrap CI brackets point estimate cleanly
+    lc = length_controlled_win_rate_ci(
+        np.full(40, 0.70), np.full(40, 260.0), np.full(40, 240.0), n_resamples=200, seed=2026
+    )
+    assert lc["lc_ci_low"] <= lc["lc_win_rate"] <= lc["lc_ci_high"]
+    assert 0.0 <= lc["p_value_vs_50"] <= 1.0
+
+    # Non-causal fluff text must NOT receive the invalid "Actually, the exact opposite" prefix!
+    fluff = "Nature has mysterious harmonies and cosmic rhythms."
+    mut, applied = apply_causal_mutation_checked(fluff, "density", "volume")
+    assert applied is False
+    assert mut == fluff
+    assert "Actually" not in mut
+    assert apply_surface_paraphrase(fluff) == fluff

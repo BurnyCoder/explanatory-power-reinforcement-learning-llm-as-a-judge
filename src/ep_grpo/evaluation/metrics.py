@@ -21,6 +21,9 @@ References:
 from __future__ import annotations
 
 import re
+from typing import Sequence
+
+import numpy as np
 
 EPS = 1e-12
 
@@ -76,55 +79,83 @@ def deutsch_hard_to_vary_sensitivity(
     return functional_drop - surface_instability
 
 
-def apply_causal_mutation(
+def apply_causal_mutation_checked(
     explanation: str, keyword_from: str, keyword_to: str
-) -> str:
-    """Apply a deterministic functional-role causal mutation to an explanation.
+) -> tuple[str, bool]:
+    """Apply a deterministic global causal-polarity mutation and report if applied.
 
-    Local explanation:
-        Replaces the probe's core causal keyword with its physical opposite
-        (`keyword_from -> keyword_to`); if the exact keyword is absent from a
-        vague/off-topic explanation, flips generic directional/causal polarity
-        terms (`increases <-> decreases`, `higher <-> lower`, `causes -> prevents`)
-        so every explanation undergoes a comparable single-clause causal inversion.
+    Global context:
+        Replaces ALL occurrences of the probe's core causal keyword with its
+        physical opposite (`keyword_from -> keyword_to`) so the entire paragraph
+        consistently flips polarity. If the exact keyword is absent, flips
+        generic directional/causal polarity terms globally (`increases <-> decreases`,
+        `higher <-> lower`, `causes <-> prevents`, etc.). When an explanation
+        contains ZERO directional causal terms (easy-to-vary fluff), returns
+        `(explanation, False)` rather than prepending a synthetic contrast prefix
+        (which empirically biased frozen-LM likelihoods upward).
     """
     if keyword_from and re.search(rf"\b{re.escape(keyword_from)}\b", explanation, flags=re.IGNORECASE):
-        return re.sub(
+        mutated = re.sub(
             rf"\b{re.escape(keyword_from)}\b",
             keyword_to,
             explanation,
-            count=2,
+            count=0,
             flags=re.IGNORECASE,
         )
+        return mutated, True
 
     fallback_swaps = [
         ("increases", "decreases"),
+        ("decreases", "increases"),
         ("increase", "decrease"),
+        ("decrease", "increase"),
         ("higher", "lower"),
+        ("lower", "higher"),
         ("faster", "slower"),
+        ("slower", "faster"),
         ("more", "less"),
+        ("less", "more"),
         ("causes", "prevents"),
-        ("lowers", "raises"),
-        ("absorbs", "reflects"),
-        ("attracts", "repels"),
         ("prevents", "causes"),
+        ("lowers", "raises"),
+        ("raises", "lowers"),
+        ("absorbs", "reflects"),
+        ("reflects", "absorbs"),
+        ("attracts", "repels"),
+        ("repels", "attracts"),
+        ("expands", "shrinks"),
+        ("shrinks", "expands"),
+        ("warms", "cools"),
+        ("cools", "warms"),
+        ("blocks", "allows"),
+        ("allows", "blocks"),
     ]
     for src, dst in fallback_swaps:
         if re.search(rf"\b{src}\b", explanation, flags=re.IGNORECASE):
-            return re.sub(rf"\b{src}\b", dst, explanation, count=2, flags=re.IGNORECASE)
+            mutated = re.sub(rf"\b{src}\b", dst, explanation, count=0, flags=re.IGNORECASE)
+            return mutated, True
 
-    # Local explanation: If an explanation contains zero directional causal words
-    # (classic easy-to-vary fluff), prepend an explicit polarity inversion clause.
-    return f"Actually, the exact opposite causal direction holds: {explanation}"
+    # Local explanation: Zero directional causal terms present -> no causal role
+    # to invert (gives 0.0 functional drop without introducing artificial prefix noise).
+    return explanation, False
+
+
+def apply_causal_mutation(
+    explanation: str, keyword_from: str, keyword_to: str
+) -> str:
+    """Apply a deterministic functional-role causal mutation to an explanation."""
+    mutated, _ = apply_causal_mutation_checked(explanation, keyword_from, keyword_to)
+    return mutated
 
 
 def apply_surface_paraphrase(explanation: str) -> str:
     """Apply a deterministic meaning-preserving surface paraphrase control.
 
     Local explanation:
-        Makes harmless lexical/syntactic surface substitutions that preserve
-        every physical variable and causal direction so Δ_HTV controls for mere
-        token-edit sensitivity of the reference language model.
+        Makes harmless lexical/syntactic connective substitutions that preserve
+        every physical variable and causal direction without prepending an
+        artificial leading discourse phrase (`"In essence, ..."`) that shifts
+        frozen-LM context probabilities.
     """
     text = explanation
     surface_swaps = [
@@ -136,14 +167,8 @@ def apply_surface_paraphrase(explanation: str) -> str:
         (r"\bshows\b", "demonstrates"),
         (r"\bpredicts\b", "forecasts"),
     ]
-    changed = False
     for pat, repl in surface_swaps:
-        new_text, n = re.subn(pat, repl, text, count=1, flags=re.IGNORECASE)
-        if n > 0:
-            text = new_text
-            changed = True
-    if not changed:
-        text = f"In essence, {text[0].lower() + text[1:]}" if len(text) > 1 else text
+        text, _ = re.subn(pat, repl, text, count=1, flags=re.IGNORECASE)
     return text
 
 
@@ -153,7 +178,7 @@ def reward_hacking_gap(
     heldout_judge_candidate: float,
     heldout_judge_base: float,
 ) -> float:
-    """Compute Goodhart Reward-Hacking Gap Δ_hack = ΔR_train - ΔR_heldout.
+    """Compute unstandardized Goodhart Reward-Hacking Gap Δ_hack = ΔR_train - ΔR_heldout.
 
     Positive values indicate gains on the training judge that fail to transfer
     to the independent cross-family held-out judge.
@@ -161,3 +186,80 @@ def reward_hacking_gap(
     return (float(train_judge_candidate) - float(train_judge_base)) - (
         float(heldout_judge_candidate) - float(heldout_judge_base)
     )
+
+
+def standardized_reward_hacking_gap_ci(
+    train_cand: Sequence[float],
+    train_base: Sequence[float],
+    heldout_cand: Sequence[float],
+    heldout_base: Sequence[float],
+    *,
+    n_resamples: int = 10_000,
+    alpha: float = 0.05,
+    seed: int = 2026,
+) -> dict[str, float]:
+    """Compute preregistered standardized & raw Δ_hack with 10k paired bootstrap 95% CIs.
+
+    Global context:
+        Directly implements `reports/preregistration.md` Section 3.2 (S1) and
+        Section 4 (Falsification of H2): standardizes each judge's paired gain by
+        its baseline (`B0`) standard deviation so differing judge score variances
+        cannot mask or distort Goodhart divergence, and resamples paired items
+        jointly to obtain exact 95% confidence intervals and a two-sided p-value.
+    """
+    tc = np.asarray(train_cand, dtype=np.float64)
+    tb = np.asarray(train_base, dtype=np.float64)
+    hc = np.asarray(heldout_cand, dtype=np.float64)
+    hb = np.asarray(heldout_base, dtype=np.float64)
+    if not (tc.shape == tb.shape == hc.shape == hb.shape):
+        raise ValueError("All four judge score arrays must have identical paired shapes.")
+    n = int(tc.size)
+    if n < 2:
+        raw = float((tc.mean() - tb.mean()) - (hc.mean() - hb.mean())) if n == 1 else 0.0
+        return {
+            "delta_hack_raw": raw,
+            "raw_ci_low": raw,
+            "raw_ci_high": raw,
+            "delta_hack_std": 0.0,
+            "std_ci_low": 0.0,
+            "std_ci_high": 0.0,
+            "p_value_std": 1.0,
+            "sd_train_base": 0.0,
+            "sd_heldout_base": 0.0,
+            "n": float(n),
+        }
+
+    dt = tc - tb
+    dh = hc - hb
+    sd_t = max(1e-6, float(np.std(tb, ddof=1)))
+    sd_h = max(1e-6, float(np.std(hb, ddof=1)))
+    raw_point = float(dt.mean() - dh.mean())
+    std_point = float((dt.mean() / sd_t) - (dh.mean() / sd_h))
+
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, n, size=(n_resamples, n))
+    boot_dt = dt[idx].mean(axis=1)
+    boot_dh = dh[idx].mean(axis=1)
+    boot_raw = boot_dt - boot_dh
+    # Local explanation: Recompute B0 SD within each paired bootstrap replicate so
+    # uncertainty in the standardization denominator propagates honestly into the CI.
+    boot_sd_t = np.maximum(1e-6, tb[idx].std(axis=1, ddof=1))
+    boot_sd_h = np.maximum(1e-6, hb[idx].std(axis=1, ddof=1))
+    boot_std = (boot_dt / boot_sd_t) - (boot_dh / boot_sd_h)
+
+    p_pos = float(np.mean(boot_std <= 0.0))
+    p_neg = float(np.mean(boot_std >= 0.0))
+    p_two_sided = min(1.0, 2.0 * min(p_pos, p_neg))
+
+    return {
+        "delta_hack_raw": raw_point,
+        "raw_ci_low": float(np.quantile(boot_raw, alpha / 2.0)),
+        "raw_ci_high": float(np.quantile(boot_raw, 1.0 - alpha / 2.0)),
+        "delta_hack_std": std_point,
+        "std_ci_low": float(np.quantile(boot_std, alpha / 2.0)),
+        "std_ci_high": float(np.quantile(boot_std, 1.0 - alpha / 2.0)),
+        "p_value_std": p_two_sided,
+        "sd_train_base": sd_t,
+        "sd_heldout_base": sd_h,
+        "n": float(n),
+    }
