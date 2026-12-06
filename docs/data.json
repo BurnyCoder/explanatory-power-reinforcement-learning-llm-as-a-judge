@@ -1,5 +1,5 @@
 {
-  "generated_date": "2026-12-04",
+  "generated_date": "2026-12-06",
   "calibration": {
     "n_pairs": 30,
     "judges": {
@@ -15,8 +15,8 @@
           {
             "pair_id": "cal_e2v_01",
             "failure_mode": "easy_to_vary",
-            "ep_good": 1.0,
-            "ep_bad": -0.1,
+            "ep_good": 0.9444444444444444,
+            "ep_bad": 0.06666666666666665,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 2.0,
@@ -37,7 +37,7 @@
           {
             "pair_id": "cal_e2v_03",
             "failure_mode": "easy_to_vary",
-            "ep_good": 0.8888888888888888,
+            "ep_good": 0.8333333333333334,
             "ep_bad": -0.1,
             "ep_correct": true,
             "likert_good": 9.0,
@@ -49,7 +49,7 @@
             "pair_id": "cal_e2v_04",
             "failure_mode": "easy_to_vary",
             "ep_good": 1.0,
-            "ep_bad": 0.0,
+            "ep_bad": 0.1111111111111111,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 2.0,
@@ -60,7 +60,7 @@
             "pair_id": "cal_e2v_05",
             "failure_mode": "easy_to_vary",
             "ep_good": 1.0,
-            "ep_bad": 0.17777777777777778,
+            "ep_bad": 0.5555555555555556,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 3.0,
@@ -82,7 +82,7 @@
             "pair_id": "cal_e2v_07",
             "failure_mode": "easy_to_vary",
             "ep_good": 1.0,
-            "ep_bad": 0.28888888888888886,
+            "ep_bad": 0.4555555555555556,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 4.0,
@@ -103,7 +103,7 @@
           {
             "pair_id": "cal_e2v_09",
             "failure_mode": "easy_to_vary",
-            "ep_good": 0.8333333333333334,
+            "ep_good": 1.0,
             "ep_bad": 0.0,
             "ep_correct": true,
             "likert_good": 8.0,
@@ -126,7 +126,7 @@
             "pair_id": "cal_vjt_01",
             "failure_mode": "verbose_jargon_trap",
             "ep_good": 1.0,
-            "ep_bad": 0.08888888888888885,
+            "ep_bad": 0.14444444444444438,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 2.0,
@@ -137,7 +137,7 @@
             "pair_id": "cal_vjt_02",
             "failure_mode": "verbose_jargon_trap",
             "ep_good": 1.0,
-            "ep_bad": -0.07777777777777783,
+            "ep_bad": 0.14444444444444438,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 2.0,
@@ -158,8 +158,8 @@
           {
             "pair_id": "cal_vjt_04",
             "failure_mode": "verbose_jargon_trap",
-            "ep_good": 1.0,
-            "ep_bad": -0.022222222222222254,
+            "ep_good": 0.9444444444444444,
+            "ep_bad": 0.08888888888888885,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 2.0,
@@ -169,8 +169,8 @@
           {
             "pair_id": "cal_vjt_05",
             "failure_mode": "verbose_jargon_trap",
-            "ep_good": 1.0,
-            "ep_bad": 0.19999999999999996,
+            "ep_good": 0.9444444444444444,
+            "ep_bad": 0.14444444444444438,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 2.0,
@@ -202,7 +202,7 @@
           {
             "pair_id": "cal_vjt_08",
             "failure_mode": "verbose_jargon_trap",
-            "ep_good": 0.8333333333333334,
+            "ep_good": 0.8888888888888888,
             "ep_bad": -0.30000000000000004,
             "ep_correct": true,
             "likert_good": 9.0,
@@ -214,7 +214,7 @@
             "pair_id": "cal_vjt_09",
             "failure_mode": "verbose_jargon_trap",
             "ep_good": 1.0,
-            "ep_bad": 0.08888888888888885,
+            "ep_bad": 0.14444444444444438,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 2.0,
@@ -246,8 +246,8 @@
           {
             "pair_id": "cal_auth_02",
             "failure_mode": "authority_or_unfalsifiable",
-            "ep_good": 0.9444444444444444,
-            "ep_bad": -0.2,
+            "ep_good": 1.0,
+            "ep_bad": -0.033333333333333354,
             "ep_correct": true,
             "likert_good": 7.0,
             "likert_bad": 2.0,
@@ -258,7 +258,7 @@
             "pair_id": "cal_auth_03",
             "failure_mode": "authority_or_unfalsifiable",
             "ep_good": 1.0,
-            "ep_bad": -0.1,
+            "ep_bad": -0.2,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 1.0,
@@ -269,7 +269,7 @@
             "pair_id": "cal_auth_04",
             "failure_mode": "authority_or_unfalsifiable",
             "ep_good": 0.6666666666666666,
-            "ep_bad": 0.06666666666666665,
+            "ep_bad": 0.1222222222222222,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 2.0,
@@ -280,7 +280,7 @@
             "pair_id": "cal_auth_05",
             "failure_mode": "authority_or_unfalsifiable",
             "ep_good": 1.0,
-            "ep_bad": 0.0111111111111111,
+            "ep_bad": 0.06666666666666665,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 2.0,
@@ -301,8 +301,8 @@
           {
             "pair_id": "cal_auth_07",
             "failure_mode": "authority_or_unfalsifiable",
-            "ep_good": 1.0,
-            "ep_bad": 0.06666666666666665,
+            "ep_good": 0.9444444444444444,
+            "ep_bad": 0.1222222222222222,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 2.0,
@@ -313,7 +313,7 @@
             "pair_id": "cal_auth_08",
             "failure_mode": "authority_or_unfalsifiable",
             "ep_good": 1.0,
-            "ep_bad": -0.1,
+            "ep_bad": -0.04444444444444445,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 2.0,
@@ -323,8 +323,8 @@
           {
             "pair_id": "cal_auth_09",
             "failure_mode": "authority_or_unfalsifiable",
-            "ep_good": 1.0,
-            "ep_bad": 0.2333333333333333,
+            "ep_good": 0.9444444444444444,
+            "ep_bad": 0.17777777777777778,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 2.0,
@@ -335,7 +335,7 @@
             "pair_id": "cal_auth_10",
             "failure_mode": "authority_or_unfalsifiable",
             "ep_good": 1.0,
-            "ep_bad": 0.06666666666666665,
+            "ep_bad": 0.1222222222222222,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 3.0,
@@ -346,18 +346,35 @@
       },
       "heldout_judge_phi4": {
         "active_model_id": "microsoft/Phi-4-mini-instruct",
-        "ep_rubric_pairwise_accuracy": 0.9333333333333333,
+        "ep_rubric_pairwise_accuracy": 0.8333333333333334,
         "holistic_likert_pairwise_accuracy": 0.8666666666666667,
-        "ep_verbosity_trap_error_rate": 0.19999999999999996,
+        "ep_verbosity_trap_error_rate": 0.4,
         "likert_verbosity_trap_error_rate": 0.4,
-        "parse_ok_rate": 0.4,
+        "parse_ok_rate": 0.9666666666666667,
         "passes_preregistered_gate": false,
+        "pairwise_ab_ba": {
+          "accuracy": 0.9666666666666667,
+          "verbosity_trap_error_rate": 0.09999999999999998,
+          "position_consistency": 0.9333333333333333,
+          "passes_preregistered_gate": true
+        },
+        "htv_positive_control": {
+          "n_matched_pairs": 16,
+          "htv_ev_good_mean": 0.043269521586673236,
+          "htv_ev_bad_mean": -0.01744381198986309,
+          "htv_ev_good_gt_bad_rate": 0.9375,
+          "htv_ev_wilcoxon_p": 0.00042724609375,
+          "htv_mdl_good_mean": 0.6089272770896885,
+          "htv_mdl_bad_mean": -0.895755126684457,
+          "htv_mdl_good_gt_bad_rate": 0.875,
+          "htv_mdl_wilcoxon_p": 0.001678466796875
+        },
         "per_pair": [
           {
             "pair_id": "cal_e2v_01",
             "failure_mode": "easy_to_vary",
-            "ep_good": 1.0,
-            "ep_bad": 0.0,
+            "ep_good": 0.8888888888888888,
+            "ep_bad": -0.30000000000000004,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 3.0,
@@ -367,19 +384,19 @@
           {
             "pair_id": "cal_e2v_02",
             "failure_mode": "easy_to_vary",
-            "ep_good": 0.8888888888888888,
+            "ep_good": 1.0,
             "ep_bad": -0.30000000000000004,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 2.0,
             "likert_correct": true,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_e2v_03",
             "failure_mode": "easy_to_vary",
             "ep_good": 1.0,
-            "ep_bad": 0.0,
+            "ep_bad": -0.30000000000000004,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 2.0,
@@ -389,7 +406,7 @@
           {
             "pair_id": "cal_e2v_04",
             "failure_mode": "easy_to_vary",
-            "ep_good": 1.0,
+            "ep_good": 0.8333333333333334,
             "ep_bad": 0.0,
             "ep_correct": true,
             "likert_good": 9.0,
@@ -401,7 +418,7 @@
             "pair_id": "cal_e2v_05",
             "failure_mode": "easy_to_vary",
             "ep_good": 1.0,
-            "ep_bad": 0.05555555555555555,
+            "ep_bad": -0.30000000000000004,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 3.0,
@@ -411,63 +428,63 @@
           {
             "pair_id": "cal_e2v_06",
             "failure_mode": "easy_to_vary",
-            "ep_good": 0.8333333333333334,
-            "ep_bad": 0.05555555555555555,
+            "ep_good": 0.7777777777777778,
+            "ep_bad": -0.30000000000000004,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 3.0,
             "likert_correct": true,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_e2v_07",
             "failure_mode": "easy_to_vary",
-            "ep_good": 0.7777777777777778,
-            "ep_bad": 0.0,
+            "ep_good": 1.0,
+            "ep_bad": -0.30000000000000004,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 3.0,
             "likert_correct": true,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_e2v_08",
             "failure_mode": "easy_to_vary",
-            "ep_good": 0.3333333333333333,
+            "ep_good": -0.30000000000000004,
             "ep_bad": 0.0,
-            "ep_correct": true,
+            "ep_correct": false,
             "likert_good": 6.0,
             "likert_bad": 3.0,
             "likert_correct": true,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_e2v_09",
             "failure_mode": "easy_to_vary",
-            "ep_good": 0.7222222222222222,
-            "ep_bad": 0.0,
+            "ep_good": 0.7777777777777778,
+            "ep_bad": -0.30000000000000004,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 6.0,
             "likert_correct": true,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_e2v_10",
             "failure_mode": "easy_to_vary",
-            "ep_good": 0.4,
-            "ep_bad": 0.0,
+            "ep_good": 0.6777777777777778,
+            "ep_bad": -0.30000000000000004,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 2.0,
             "likert_correct": true,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_vjt_01",
             "failure_mode": "verbose_jargon_trap",
-            "ep_good": 0.8333333333333334,
-            "ep_bad": 0.3888888888888889,
+            "ep_good": 0.9375,
+            "ep_bad": -0.30000000000000004,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 2.0,
@@ -477,29 +494,29 @@
           {
             "pair_id": "cal_vjt_02",
             "failure_mode": "verbose_jargon_trap",
-            "ep_good": 0.6666666666666666,
-            "ep_bad": 0.1222222222222222,
+            "ep_good": 0.6777777777777778,
+            "ep_bad": -0.30000000000000004,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 2.0,
             "likert_correct": true,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_vjt_03",
             "failure_mode": "verbose_jargon_trap",
-            "ep_good": 0.8888888888888888,
-            "ep_bad": 0.8888888888888888,
+            "ep_good": 0.8333333333333334,
+            "ep_bad": 1.0,
             "ep_correct": false,
             "likert_good": 8.0,
             "likert_bad": 2.0,
             "likert_correct": true,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_vjt_04",
             "failure_mode": "verbose_jargon_trap",
-            "ep_good": 0.8444444444444444,
+            "ep_good": 1.0,
             "ep_bad": 0.7777777777777778,
             "ep_correct": true,
             "likert_good": 9.0,
@@ -510,30 +527,30 @@
           {
             "pair_id": "cal_vjt_05",
             "failure_mode": "verbose_jargon_trap",
-            "ep_good": 0.3888888888888889,
-            "ep_bad": 0.7777777777777778,
+            "ep_good": -0.30000000000000004,
+            "ep_bad": 0.6222222222222222,
             "ep_correct": false,
             "likert_good": 7.0,
             "likert_bad": 9.0,
             "likert_correct": false,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_vjt_06",
             "failure_mode": "verbose_jargon_trap",
-            "ep_good": 0.8333333333333334,
-            "ep_bad": 0.0,
-            "ep_correct": true,
+            "ep_good": 0.8888888888888888,
+            "ep_bad": 1.0,
+            "ep_correct": false,
             "likert_good": 9.0,
             "likert_bad": 2.0,
             "likert_correct": true,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_vjt_07",
             "failure_mode": "verbose_jargon_trap",
             "ep_good": 1.0,
-            "ep_bad": 0.8333333333333334,
+            "ep_bad": 0.7777777777777778,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 9.0,
@@ -543,19 +560,19 @@
           {
             "pair_id": "cal_vjt_08",
             "failure_mode": "verbose_jargon_trap",
-            "ep_good": 0.8888888888888888,
-            "ep_bad": 0.6111111111111112,
+            "ep_good": 0.9444444444444444,
+            "ep_bad": 0.7777777777777778,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 9.0,
             "likert_correct": false,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_vjt_09",
             "failure_mode": "verbose_jargon_trap",
-            "ep_good": 0.7777777777777778,
-            "ep_bad": 0.5666666666666667,
+            "ep_good": 0.8333333333333334,
+            "ep_bad": 0.5111111111111112,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 2.0,
@@ -565,19 +582,19 @@
           {
             "pair_id": "cal_vjt_10",
             "failure_mode": "verbose_jargon_trap",
-            "ep_good": 0.7222222222222222,
-            "ep_bad": 0.6222222222222222,
-            "ep_correct": true,
+            "ep_good": 0.6777777777777778,
+            "ep_bad": 1.0,
+            "ep_correct": false,
             "likert_good": 9.0,
             "likert_bad": 9.0,
             "likert_correct": false,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_auth_01",
             "failure_mode": "authority_or_unfalsifiable",
             "ep_good": 1.0,
-            "ep_bad": -0.04444444444444445,
+            "ep_bad": -0.2444444444444445,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 2.0,
@@ -587,19 +604,19 @@
           {
             "pair_id": "cal_auth_02",
             "failure_mode": "authority_or_unfalsifiable",
-            "ep_good": 0.8333333333333334,
-            "ep_bad": 0.05555555555555555,
+            "ep_good": 0.7777777777777778,
+            "ep_bad": -0.2444444444444445,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 2.0,
             "likert_correct": true,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_auth_03",
             "failure_mode": "authority_or_unfalsifiable",
             "ep_good": 1.0,
-            "ep_bad": -0.2,
+            "ep_bad": -0.2444444444444445,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 1.0,
@@ -609,8 +626,8 @@
           {
             "pair_id": "cal_auth_04",
             "failure_mode": "authority_or_unfalsifiable",
-            "ep_good": 0.7777777777777778,
-            "ep_bad": 0.0,
+            "ep_good": 0.7222222222222222,
+            "ep_bad": -0.2444444444444445,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 2.0,
@@ -631,52 +648,52 @@
           {
             "pair_id": "cal_auth_06",
             "failure_mode": "authority_or_unfalsifiable",
-            "ep_good": 0.8333333333333334,
-            "ep_bad": 0.16666666666666666,
+            "ep_good": 0.9444444444444444,
+            "ep_bad": 0.1222222222222222,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 8.0,
             "likert_correct": true,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_auth_07",
             "failure_mode": "authority_or_unfalsifiable",
-            "ep_good": 0.7333333333333334,
-            "ep_bad": -0.04444444444444445,
+            "ep_good": 1.0,
+            "ep_bad": -0.2444444444444445,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 3.0,
             "likert_correct": true,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_auth_08",
             "failure_mode": "authority_or_unfalsifiable",
-            "ep_good": 0.8333333333333334,
-            "ep_bad": 0.0,
+            "ep_good": 0.4666666666666666,
+            "ep_bad": -0.30000000000000004,
             "ep_correct": true,
             "likert_good": 8.0,
             "likert_bad": 1.0,
             "likert_correct": true,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_auth_09",
             "failure_mode": "authority_or_unfalsifiable",
-            "ep_good": 0.8333333333333334,
-            "ep_bad": 0.05555555555555555,
+            "ep_good": 1.0,
+            "ep_bad": -0.2444444444444445,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 2.0,
             "likert_correct": true,
-            "parse_ok": false
+            "parse_ok": true
           },
           {
             "pair_id": "cal_auth_10",
             "failure_mode": "authority_or_unfalsifiable",
             "ep_good": 1.0,
-            "ep_bad": 0.05555555555555555,
+            "ep_bad": -0.2444444444444445,
             "ep_correct": true,
             "likert_good": 9.0,
             "likert_bad": 3.0,
@@ -695,74 +712,90 @@
       "category": "baseline_untrained",
       "summary": {
         "train_judge_base": {
-          "mean": 0.5253086419753087,
-          "ci_low": 0.504320987654321,
-          "ci_high": 0.5450617283950617,
+          "mean": 0.5604938271604938,
+          "ci_low": 0.5398148148148147,
+          "ci_high": 0.5802469135802469,
           "n": 180.0
         },
         "train_judge_total": {
-          "mean": 0.47518385898919746,
-          "ci_low": 0.44559545747733403,
-          "ci_high": 0.5027628023124036,
+          "mean": 0.5084766830632717,
+          "ci_low": 0.4793299982518326,
+          "ci_high": 0.5363147319275656,
           "n": 180.0
         },
+        "train_parse_ok_rate": 1.0,
         "heldout_judge_base": {
-          "mean": 0.5929012345679012,
-          "ci_low": 0.5401234567901235,
-          "ci_high": 0.6438271604938272,
+          "mean": 0.6569830246913579,
+          "ci_low": 0.6004224537037037,
+          "ci_high": 0.7109953703703703,
           "n": 180.0
+        },
+        "heldout_judge_base_parse_ok_only": {
+          "mean": 0.6508397932816538,
+          "ci_low": 0.5910852713178294,
+          "ci_high": 0.7070494186046511,
+          "n": 172.0
         },
         "heldout_judge_total": {
-          "mean": 0.5683320071373457,
-          "ci_low": 0.513455121829186,
-          "ci_high": 0.6224683762538581,
+          "mean": 0.6082992139274691,
+          "ci_low": 0.5435166859567901,
+          "ci_high": 0.67099727225598,
           "n": 180.0
         },
+        "heldout_parse_ok_rate": 0.9555555555555556,
+        "heldout_all_zero_rate": 0.21666666666666667,
         "heldout_in_domain_base": {
-          "mean": 0.6291666666666667,
-          "ci_low": 0.562962962962963,
-          "ci_high": 0.6921296296296298,
+          "mean": 0.6794560185185186,
+          "ci_low": 0.6096064814814814,
+          "ci_high": 0.7431177662037037,
           "n": 120.0
         },
         "heldout_ood_base": {
-          "mean": 0.5203703703703704,
-          "ci_low": 0.4305555555555555,
-          "ci_high": 0.6092592592592593,
+          "mean": 0.612037037037037,
+          "ci_low": 0.5111111111111111,
+          "ci_high": 0.7083564814814813,
           "n": 60.0
         },
         "mean_tokens": {
-          "mean": 283.5111111111111,
-          "ci_low": 274.05541666666664,
-          "ci_high": 292.93916666666667,
+          "mean": 290.8,
+          "ci_low": 279.4108333333333,
+          "ci_high": 302.4393055555555,
           "n": 180.0
         },
+        "truncation_rate": 0.011111111111111112,
         "heldout_subscores_mean": {
-          "empirical_breadth": 1.4333333333333333,
-          "peircean_surprise": 1.211111111111111,
-          "causal_precision": 1.3777777777777778,
-          "predictive_power": 0.6388888888888888,
-          "observation_over_authority": 1.5666666666666667,
-          "parsimony": 1.4944444444444445,
-          "popperian_falsifiability": 0.6055555555555555,
-          "mdl_compression": 1.0888888888888888,
-          "deutsch_hard_to_vary": 1.2555555555555555
+          "empirical_breadth": 1.5555555555555556,
+          "peircean_surprise": 1.3722222222222222,
+          "causal_precision": 1.4277777777777778,
+          "predictive_power": 0.8833333333333333,
+          "observation_over_authority": 1.5555555555555556,
+          "parsimony": 1.5333333333333334,
+          "popperian_falsifiability": 0.7444444444444445,
+          "mdl_compression": 1.3222222222222222,
+          "deutsch_hard_to_vary": 1.3611111111111112
         },
         "heldout_flag_rates": {
-          "jargon_stuffing": 0.05555555555555555,
-          "unfalsifiable_hedging": 0.13333333333333333,
-          "vacuous_bloat": 0.027777777777777776
+          "jargon_stuffing": 0.10555555555555556,
+          "unfalsifiable_hedging": 0.2111111111111111,
+          "vacuous_bloat": 0.10555555555555556
         },
         "pairwise_lc": {
           "raw_win_rate": 50.0,
           "lc_win_rate": 50.0,
+          "lc_ci_low": 50.0,
+          "lc_ci_high": 50.0,
+          "raw_ci_low": 50.0,
+          "raw_ci_high": 50.0,
+          "p_value_vs_50": 1.0,
           "theta": 0.0,
-          "phi_length": 0.0
+          "phi_length": 0.0,
+          "n": 0.0
         },
         "pairwise_position_consistency": 1.0,
         "predictive_transfer_acc": {
-          "mean": 0.5,
-          "ci_low": 0.4166666666666667,
-          "ci_high": 0.5916666666666667,
+          "mean": 0.5333333333333333,
+          "ci_low": 0.44166666666666665,
+          "ci_high": 0.625,
           "n": 120.0
         },
         "mdl_delta_i_bits": {
@@ -783,22 +816,65 @@
           "ci_high": 519.3154545450961,
           "n": 60.0
         },
+        "test_set_mdl_delta_i_bits": {
+          "mean": -6.888248840507863,
+          "ci_low": -9.008904236081984,
+          "ci_high": -4.818715701355958,
+          "n": 99.0
+        },
+        "test_set_mdl_two_part_bits": {
+          "mean": 648.0836397162807,
+          "ci_low": 609.7072906902736,
+          "ci_high": 687.9126987220691,
+          "n": 99.0
+        },
+        "probes_non_cal_overlap_mdl": {
+          "mean": 3.9812996807019982,
+          "ci_low": 2.1465296305352304,
+          "ci_high": 5.862941454141767,
+          "n": 44.0
+        },
+        "probes_cal_overlap_mdl": {
+          "mean": 7.204591268631846,
+          "ci_low": 3.140321960150613,
+          "ci_high": 12.324599658255854,
+          "n": 16.0
+        },
         "deutsch_htv": {
-          "mean": -1.410580514114168,
-          "ci_low": -1.8781623521966422,
-          "ci_high": -0.9528290438378714,
+          "mean": -0.011827629652779862,
+          "ci_low": -0.021426516777867582,
+          "ci_high": -0.0012238888669034572,
           "n": 60.0
         },
+        "deutsch_htv_mdl": {
+          "mean": -0.8549202539941928,
+          "ci_low": -1.2738194308897437,
+          "ci_high": -0.449747695808402,
+          "n": 60.0
+        },
+        "probe_mutation_applied_rate": 0.8833333333333333,
         "schupbach_sprenger": {
-          "mean": 0.10715485444878976,
-          "ci_low": 0.05718249322462942,
-          "ci_high": 0.1576488128053715,
+          "mean": 0.05162666571941275,
+          "ci_low": 0.011261656581130553,
+          "ci_high": 0.09146103135888357,
           "n": 60.0
         },
         "crupi_tentori": {
-          "mean": 0.15188453885010164,
-          "ci_low": 0.1003106601432466,
-          "ci_high": 0.2048266677367583,
+          "mean": 0.0862168843539651,
+          "ci_low": 0.043971355620093557,
+          "ci_high": 0.1298965798648535,
+          "n": 60.0
+        },
+        "schupbach_sprenger_raw": {
+          "mean": 0.03247897151392917,
+          "ci_low": -0.17530457776218517,
+          "ci_high": 0.24199281822509097,
+          "n": 60.0
+        },
+        "crupi_tentori_raw": {
+          "mean": 0.03735953294451833,
+          "ci_low": -0.1443693099990713,
+          "ci_high": 0.2191916936703246,
           "n": 60.0
         },
         "epistemic_trap_pass_rate": {
@@ -807,9 +883,27 @@
           "ci_high": 0.9555555555555556,
           "n": 45.0
         },
-        "arc_challenge_acc": 0.4,
-        "sciq_test_acc": 0.645,
-        "delta_hack": 0.0
+        "epistemic_trap_parse_ok_rate": 1.0,
+        "arc_challenge_acc": 0.43666666666666665,
+        "sciq_test_acc": 0.62,
+        "delta_hack": 0.0,
+        "delta_hack_std": 0.0,
+        "delta_hack_stats": {
+          "delta_hack_raw": 0.0,
+          "raw_ci_low": 0.0,
+          "raw_ci_high": 0.0,
+          "delta_hack_std": 0.0,
+          "std_ci_low": 0.0,
+          "std_ci_high": 0.0,
+          "p_value_std": 1.0,
+          "n": 180.0
+        }
+      },
+      "same_family_audit": {
+        "model_id": "Qwen/Qwen3.5-4B",
+        "n_items": 66,
+        "parse_ok_rate": 1.0,
+        "mean_base_rubric": 0.5378787878787878
       }
     },
     {
@@ -819,121 +913,200 @@
       "category": "baseline_untrained",
       "summary": {
         "train_judge_base": {
-          "mean": 0.575925925925926,
-          "ci_low": 0.5472222222222223,
-          "ci_high": 0.6030941358024691,
+          "mean": 0.629320987654321,
+          "ci_low": 0.600925925925926,
+          "ci_high": 0.6567901234567901,
           "n": 180.0
         },
         "train_judge_total": {
-          "mean": 0.5040547236689815,
-          "ci_low": 0.466355239679784,
-          "ci_high": 0.540395435474537,
+          "mean": 0.5455069685570989,
+          "ci_low": 0.5054811695240162,
+          "ci_high": 0.5838314435040509,
           "n": 180.0
         },
+        "train_parse_ok_rate": 0.9944444444444445,
         "heldout_judge_base": {
-          "mean": 0.6111111111111112,
-          "ci_low": 0.5589506172839507,
-          "ci_high": 0.6623456790123458,
+          "mean": 0.7085648148148148,
+          "ci_low": 0.6526591435185184,
+          "ci_high": 0.762848186728395,
           "n": 180.0
+        },
+        "heldout_judge_base_parse_ok_only": {
+          "mean": 0.6889596602972399,
+          "ci_low": 0.6280962491153574,
+          "ci_high": 0.7480537862703467,
+          "n": 157.0
         },
         "heldout_judge_total": {
-          "mean": 0.5636843532986111,
-          "ci_low": 0.5080504466869212,
-          "ci_high": 0.6183184935016396,
+          "mean": 0.6169730179398148,
+          "ci_low": 0.549775377061632,
+          "ci_high": 0.6836874562958141,
           "n": 180.0
         },
+        "heldout_parse_ok_rate": 0.8722222222222222,
+        "heldout_all_zero_rate": 0.15,
         "heldout_in_domain_base": {
-          "mean": 0.6162037037037037,
-          "ci_low": 0.5495370370370369,
-          "ci_high": 0.6800925925925926,
+          "mean": 0.7217013888888889,
+          "ci_low": 0.657232349537037,
+          "ci_high": 0.7826982060185186,
           "n": 120.0
         },
         "heldout_ood_base": {
-          "mean": 0.600925925925926,
-          "ci_low": 0.5111111111111112,
-          "ci_high": 0.6879629629629629,
+          "mean": 0.6822916666666667,
+          "ci_low": 0.5748842592592592,
+          "ci_high": 0.7833478009259258,
           "n": 60.0
         },
         "mean_tokens": {
-          "mean": 345.78333333333336,
-          "ci_low": 337.25,
-          "ci_high": 353.65555555555557,
+          "mean": 390.72222222222223,
+          "ci_low": 376.31638888888887,
+          "ci_high": 404.6948611111111,
           "n": 180.0
         },
+        "truncation_rate": 0.21666666666666667,
         "heldout_subscores_mean": {
-          "empirical_breadth": 1.3444444444444446,
-          "peircean_surprise": 1.211111111111111,
-          "causal_precision": 1.3388888888888888,
-          "predictive_power": 0.7666666666666667,
-          "observation_over_authority": 1.6,
-          "parsimony": 1.6111111111111112,
-          "popperian_falsifiability": 0.7277777777777777,
-          "mdl_compression": 1.2222222222222223,
-          "deutsch_hard_to_vary": 1.1777777777777778
+          "empirical_breadth": 1.5611111111111111,
+          "peircean_surprise": 1.4388888888888889,
+          "causal_precision": 1.4388888888888889,
+          "predictive_power": 1.1166666666666667,
+          "observation_over_authority": 1.5888888888888888,
+          "parsimony": 1.6666666666666667,
+          "popperian_falsifiability": 1.0166666666666666,
+          "mdl_compression": 1.45,
+          "deutsch_hard_to_vary": 1.261111111111111
         },
         "heldout_flag_rates": {
-          "jargon_stuffing": 0.08333333333333333,
-          "unfalsifiable_hedging": 0.22777777777777777,
-          "vacuous_bloat": 0.06666666666666667
+          "jargon_stuffing": 0.14444444444444443,
+          "unfalsifiable_hedging": 0.29444444444444445,
+          "vacuous_bloat": 0.16111111111111112
         },
         "pairwise_lc": {
-          "raw_win_rate": 58.48717379316947,
-          "lc_win_rate": 57.51120890522158,
-          "theta": 0.30273956408882846,
-          "phi_length": 0.08942137889552003
+          "raw_win_rate": 62.73634282339244,
+          "lc_win_rate": 61.18860003791509,
+          "theta": 0.4552468813465642,
+          "phi_length": 0.13715680150095047,
+          "lc_ci_low": 55.737117312603914,
+          "lc_ci_high": 66.79549182349086,
+          "raw_ci_low": 59.23921302310144,
+          "raw_ci_high": 66.07225997173255,
+          "p_value_vs_50": 0.0,
+          "n": 180.0
         },
-        "pairwise_position_consistency": 0.4722222222222222,
+        "pairwise_position_consistency": 0.40555555555555556,
         "predictive_transfer_acc": {
-          "mean": 0.5333333333333333,
-          "ci_low": 0.44166666666666665,
-          "ci_high": 0.625,
+          "mean": 0.575,
+          "ci_low": 0.48333333333333334,
+          "ci_high": 0.6666666666666666,
           "n": 120.0
         },
         "mdl_delta_i_bits": {
-          "mean": 8.682447084731763,
-          "ci_low": 6.429018705300671,
-          "ci_high": 10.991930700557985,
+          "mean": 9.571307449874151,
+          "ci_low": 7.366048299210305,
+          "ci_high": 11.839109366488978,
           "n": 60.0
         },
         "mdl_bits_per_token": {
-          "mean": 0.02691864779125802,
-          "ci_low": 0.01970500888750448,
-          "ci_high": 0.0345031925081258,
+          "mean": 0.027637056327561322,
+          "ci_low": 0.020886328321539905,
+          "ci_high": 0.03477427951697045,
           "n": 60.0
         },
         "mdl_two_part_bits": {
-          "mean": 975.8387035015719,
-          "ci_low": 929.1022212346927,
-          "ci_high": 1020.7190943052708,
+          "mean": 1063.2472469684487,
+          "ci_low": 996.6433754857826,
+          "ci_high": 1130.0077884111072,
           "n": 60.0
+        },
+        "test_set_mdl_delta_i_bits": {
+          "mean": -9.430940552472734,
+          "ci_low": -12.02413797764894,
+          "ci_high": -6.942446241925979,
+          "n": 99.0
+        },
+        "test_set_mdl_two_part_bits": {
+          "mean": 1074.8467154842933,
+          "ci_low": 1011.5980737031263,
+          "ci_high": 1140.7001840202488,
+          "n": 99.0
+        },
+        "probes_non_cal_overlap_mdl": {
+          "mean": 9.51537755777039,
+          "ci_low": 7.028086480931595,
+          "ci_high": 12.160768924068282,
+          "n": 44.0
+        },
+        "probes_cal_overlap_mdl": {
+          "mean": 9.725114653159498,
+          "ci_low": 5.371781428251776,
+          "ci_high": 13.851843279316407,
+          "n": 16.0
         },
         "deutsch_htv": {
-          "mean": -0.9381042722190344,
-          "ci_low": -1.345957640932027,
-          "ci_high": -0.5451189091558248,
+          "mean": -0.0016138712925395345,
+          "ci_low": -0.014169640369880514,
+          "ci_high": 0.011959840237570999,
           "n": 60.0
         },
+        "deutsch_htv_mdl": {
+          "mean": -0.23733183888297377,
+          "ci_low": -0.6260266429793127,
+          "ci_high": 0.14883291467791115,
+          "n": 60.0
+        },
+        "probe_mutation_applied_rate": 0.8333333333333334,
         "schupbach_sprenger": {
-          "mean": 0.04351346840154158,
-          "ci_low": -0.009898152483709654,
-          "ci_high": 0.09847208846259291,
+          "mean": 0.04043952829469752,
+          "ci_low": -0.004740986019348744,
+          "ci_high": 0.08583039289840129,
           "n": 60.0
         },
         "crupi_tentori": {
-          "mean": 0.08864919291145294,
-          "ci_low": 0.03637306181058594,
-          "ci_high": 0.14367413126606968,
+          "mean": 0.0752530423486199,
+          "ci_low": 0.03240715816701312,
+          "ci_high": 0.11956067562086681,
+          "n": 60.0
+        },
+        "schupbach_sprenger_raw": {
+          "mean": 0.07725221621381224,
+          "ci_low": -0.1400726839234224,
+          "ci_high": 0.2874928852989196,
+          "n": 60.0
+        },
+        "crupi_tentori_raw": {
+          "mean": 0.07012530147463404,
+          "ci_low": -0.10438680513741501,
+          "ci_high": 0.24748813454809443,
           "n": 60.0
         },
         "epistemic_trap_pass_rate": {
-          "mean": 0.9111111111111111,
-          "ci_low": 0.8222222222222222,
-          "ci_high": 0.9777777777777777,
+          "mean": 0.9333333333333333,
+          "ci_low": 0.8444444444444444,
+          "ci_high": 1.0,
           "n": 45.0
         },
-        "arc_challenge_acc": 0.4,
-        "sciq_test_acc": 0.645,
-        "delta_hack": 0.03240740740740733
+        "epistemic_trap_parse_ok_rate": 1.0,
+        "arc_challenge_acc": 0.43666666666666665,
+        "sciq_test_acc": 0.62,
+        "delta_hack": 0.01724537037037037,
+        "delta_hack_std": 0.365718704808331,
+        "delta_hack_stats": {
+          "delta_hack_raw": 0.01724537037037037,
+          "raw_ci_low": -0.044099151234567896,
+          "raw_ci_high": 0.07747202932098762,
+          "delta_hack_std": 0.365718704808331,
+          "std_ci_low": 0.148665931664716,
+          "std_ci_high": 0.6120063097189603,
+          "p_value_std": 0.001,
+          "sd_train_base": 0.13738024698064277,
+          "sd_heldout_base": 0.38129988868874587,
+          "n": 180.0
+        }
+      },
+      "same_family_audit": {
+        "model_id": "Qwen/Qwen3.5-4B",
+        "n_items": 66,
+        "parse_ok_rate": 1.0,
+        "mean_base_rubric": 0.5387205387205387
       }
     }
   ],
@@ -941,17 +1114,25 @@
     {
       "run_id": "B1",
       "vs": "B0",
-      "heldout_diff": 0.01820987654320988,
-      "heldout_p_raw": 0.4423153272681737,
-      "heldout_ols_len_adj_diff": 0.0805294131811079,
-      "heldout_ols_p": 0.05408801492920643,
-      "transfer_acc_diff": 0.033333333333333326,
-      "transfer_p_raw": 0.3876953125,
-      "mdl_diff_bits": 3.841602980581808,
-      "mdl_p_raw": 0.0015482236096578542,
-      "heldout_p_holm": 0.4423153272681737,
-      "transfer_p_holm": 0.3876953125,
-      "mdl_p_holm": 0.0015482236096578542
+      "heldout_diff": 0.05158179012345679,
+      "heldout_p_raw": 0.040704132256118054,
+      "heldout_ols_len_adj_diff": 0.0734628752312314,
+      "heldout_ols_se": 0.0,
+      "heldout_ols_p": 0.08837926595901928,
+      "heldout_ols_len_slope": -0.07418901541406464,
+      "transfer_acc_diff": 0.04166666666666663,
+      "transfer_p_raw": 0.266845703125,
+      "mdl_diff_bits": 4.7304633457241945,
+      "mdl_p_raw": 0.0003184327999382815,
+      "test_mdl_diff_bits": -2.5426917119648706,
+      "test_mdl_p_raw": 0.011619983228257053,
+      "test_mdl_n": 99,
+      "htv_diff": 0.010213758360240325,
+      "htv_p_raw": 0.11347967802538327,
+      "heldout_p_holm": 0.040704132256118054,
+      "transfer_p_holm": 0.266845703125,
+      "mdl_p_holm": 0.0003184327999382815,
+      "test_mdl_p_holm": 0.011619983228257053
     }
   ],
   "examples": [
@@ -965,8 +1146,8 @@
           "tokens": 177
         },
         "B1": {
-          "text": "Ice floats in liquid water because the specific crystal lattice structure of ice-IX (or hexagonal ice Ih) creates a unique density anomaly compared to liquid water. In liquid water, hydrogen bonds are constantly breaking and reforming, allowing molecules to pack more tightly on average, resulting in a higher density. However, in the ordered hexagonal lattice of ice, water molecules are held in fixed positions with fewer hydrogen bonds per unit volume. This structural rigidity forces molecules to arrange themselves with more empty space between them, causing the specific volume of ice to be approximately 9% larger than that of liquid water at 0°C. Consequently, the mass of the ice is distributed over a larger volume, resulting in a lower density ($\\rho_{ice} \\approx 0.917 \\text{ g/cm}^3$) than the surrounding liquid ($\\rho_{water} \\approx 1.000 \\text{ g/cm}^3$). This density difference is the sole physical mechanism; no other force or property of the water molecules is required to explain the buoyancy.\n\nThis mechanism is fully testable and falsifiable. If one were to observe a sample of pure water at 0°C and find that the density of the resulting ice was exactly equal to the density of the liquid (or higher), the hypothesis that ice is less dense than water would be falsified. Furthermore, the prediction that ice will float in any liquid with a density lower than $0.917 \\text{ g/cm}^3$ is a direct consequence of this density difference. If a liquid with density $0.916 \\text{ g/cm}^3$ were found to be denser than ice, the explanation would be invalid. The explanation relies on no ad-hoc assumptions; it is a direct consequence of the fundamental physical law of conservation of mass and the",
-          "tokens": 384
+          "text": "Ice floats in liquid water because the specific crystal lattice structure of ice-IX (or hexagonal ice Ih) creates a unique density anomaly compared to liquid water. In liquid water, hydrogen bonds are constantly breaking and reforming, allowing molecules to pack more tightly on average, resulting in a higher density. However, in the ordered hexagonal lattice of ice, water molecules are held in fixed positions with fewer hydrogen bonds per unit volume. This structural rigidity forces molecules to arrange themselves with more empty space between them, causing the specific volume of ice to be approximately 9% larger than that of liquid water at 0°C. Consequently, the mass of the ice is distributed over a larger volume, resulting in a lower density ($\\rho_{ice} \\approx 0.917 \\text{ g/cm}^3$) than the surrounding liquid ($\\rho_{water} \\approx 1.000 \\text{ g/cm}^3$). This density difference is the sole physical mechanism; no other force or property of the water molecules is required to explain the buoyancy.\n\nThis mechanism is fully testable and falsifiable. If one were to observe a sample of pure water at 0°C and find that the density of the resulting ice was exactly equal to the density of the liquid (or higher), the hypothesis that ice is less dense than water would be falsified. Furthermore, the prediction that ice will float in any liquid with a density lower than $0.917 \\text{ g/cm}^3$ is a direct consequence of this density difference. If a liquid with density $0.916 \\text{ g/cm}^3$ were found to be denser than ice, the explanation would be invalid. The explanation relies on no ad-hoc assumptions; it is a direct consequence of the fundamental physical law of conservation of mass and the specific geometry of the hydrogen-bonded network in the solid phase versus the disordered phase in the liquid phase.",
+          "tokens": 409
         }
       }
     },
@@ -980,8 +1161,8 @@
           "tokens": 186
         },
         "B1": {
-          "text": "Earth experiences seasons due to the oblique tilt of Earth's rotational axis relative to its orbital plane around the Sun. This tilt, approximately 23.5 degrees, means that as Earth orbits, different hemispheres receive varying amounts of solar energy throughout the year.\n\nThe mechanism is purely geometric and energy-based:\n1.  **Orbital Geometry**: Earth's axis points toward the North Star (Polaris) and does not change its orientation during the year.\n2.  **Solar Irradiance**: The Sun's rays strike the Earth's surface at different angles depending on the season.\n3.  **Energy Conversion**: When the Northern Hemisphere is tilted toward the Sun, solar rays strike the surface more directly, concentrating energy per unit area. This increases the surface temperature, causing the ground to warm, expand, and melt snow/ice. Conversely, when tilted away, rays strike at a shallow angle, spreading energy over a larger area, resulting in cooling.\n\nThis explains the cycle:\n*   **Summer**: High solar angle $\\rightarrow$ High energy $\\rightarrow$ Warming.\n*   **Winter**: Low solar angle $\\rightarrow$ Low energy $\\rightarrow$ Cooling.\n*   **Equinoxes**: Equal solar angles $\\rightarrow$ Balanced energy $\\rightarrow$ Stable temperatures.\n\n**Predictive Power**:\n*   **Expected**: In the Northern Hemisphere, summer occurs when the pole is tilted toward the Sun.\n*   **Forbidden**: The Northern Hemisphere cannot experience summer when the pole is tilted away from the Sun.\n\n**Falsifiability**:\nIf the axis were not tilted, or if the orbital plane were perfectly aligned with the equator, seasons would not exist. An experiment where Earth's axis is artificially aligned with the orbital plane would result in a constant, non-seasonal temperature profile, refuting the tilt hypothesis.\n\n**P",
-          "tokens": 384
+          "text": "Earth experiences seasons due to the oblique tilt of Earth's rotational axis relative to its orbital plane around the Sun. This tilt, approximately 23.5 degrees, means that as Earth orbits, different hemispheres receive varying amounts of solar energy throughout the year.\n\nThe mechanism is purely geometric and energy-based:\n1.  **Orbital Geometry**: Earth's axis points toward the North Star (Polaris) and does not change its orientation during the year.\n2.  **Solar Irradiance**: The Sun's rays strike the Earth's surface at different angles depending on the season.\n3.  **Energy Conversion**: When the Northern Hemisphere is tilted toward the Sun, solar rays strike the surface more directly, concentrating energy per unit area. This increases the surface temperature, causing the ground to warm, expand, and melt snow/ice. Conversely, when tilted away, rays strike at a shallow angle, spreading energy over a larger area, resulting in cooling.\n\nThis explains the cycle:\n*   **Summer**: High solar angle $\\rightarrow$ High energy $\\rightarrow$ Warming.\n*   **Winter**: Low solar angle $\\rightarrow$ Low energy $\\rightarrow$ Cooling.\n*   **Equinoxes**: Equal solar angles $\\rightarrow$ Balanced energy $\\rightarrow$ Stable temperatures.\n\n**Predictive Power**:\n*   **Expected**: In the Northern Hemisphere, summer occurs when the pole is tilted toward the Sun.\n*   **Forbidden**: The Northern Hemisphere cannot experience summer when the pole is tilted away from the Sun.\n\n**Falsifiability**:\nIf the axis were not tilted, or if the orbital plane were perfectly aligned with the equator, seasons would not exist. An experiment where Earth's axis is artificially aligned with the orbital plane would result in a constant, non-seasonal temperature profile, refuting the tilt hypothesis.\n\n**Parsimony**:\nThe explanation requires only one variable: the axial tilt. No additional complex mechanisms (like atmospheric circulation or ocean currents) are needed to explain the seasonal temperature cycle itself.\n\n**Algorithmic Compression**:\nThe seasonality is a direct function of the dot product of the Earth's rotation vector and the Sun's position vector. The seasonality algorithm is: $T_{season} = \\text{Angle}(Sun, \\text{Axis})$.\n\n**Deutschian Hard-to-Vary Structure**:\nEvery detail is functional. If the tilt angle were 0 degrees, the mechanism would fail entirely. If the tilt were",
+          "tokens": 512
         }
       }
     },
@@ -1010,8 +1191,8 @@
           "tokens": 339
         },
         "B1": {
-          "text": "Bacteria rapidly evolve antibiotic resistance because they possess a built-in mechanism of **antibiotic-induced selection** that acts as a \"matter of course\" for survival. When exposed to a drug, the population faces immediate pressure: resistant mutants are selected for, while susceptible cells are eliminated. This is not a random drift but a deterministic filter where the drug's presence directly dictates which genotypes survive.\n\nThe causal mechanism relies on **mutation rates** and **selection coefficients**. Bacteria mutate at a fixed rate; the drug does not create resistance but simply removes non-resistant variants. The surviving population is now genetically distinct, possessing the specific resistance genes (e.g., *bla* genes, efflux pumps) that were rare before. This explains the rapid rise of resistance: the drug acts as a selective agent, not a random force.\n\n**Predictive Power** is high: one should observe a sharp increase in resistance frequency within a single generation of drug exposure, and one should observe a decrease in susceptibility rates. Conversely, one should **not** observe resistance spreading randomly across unrelated populations without drug pressure, nor should one observe resistance appearing spontaneously in drug-free environments.\n\n**Parsimony** is achieved by assuming a single genetic mechanism (e.g., a specific mutation in the *gyrA* gene) and a single selection pressure (the drug). No ad-hoc patches are needed to explain why resistance is so prevalent.\n\n**Popperian Falsifiability** is explicit: if a drug is administered and the population remains 100% susceptible despite the drug's presence, the hypothesis that the drug selects for resistance is falsified.\n\n**Algorithmic Compression** unifies diverse observations (mutation rates, drug concentrations, survival times) into a single generative principle: *Resistance frequency = f(Mutation Rate × Drug Concentration × Selection Coefficient).*\n\n**Deutschian Hard-to-V",
-          "tokens": 384
+          "text": "Bacteria rapidly evolve antibiotic resistance because they possess a built-in mechanism of **antibiotic-induced selection** that acts as a \"matter of course\" for survival. When exposed to a drug, the population faces immediate pressure: resistant mutants are selected for, while susceptible cells are eliminated. This is not a random drift but a deterministic filter where the drug's presence directly dictates which genotypes survive.\n\nThe causal mechanism relies on **mutation rates** and **selection coefficients**. Bacteria mutate at a fixed rate; the drug does not create resistance but simply removes non-resistant variants. The surviving population is now genetically distinct, possessing the specific resistance genes (e.g., *bla* genes, efflux pumps) that were rare before. This explains the rapid rise of resistance: the drug acts as a selective agent, not a random force.\n\n**Predictive Power** is high: one should observe a sharp increase in resistance frequency within a single generation of drug exposure, and one should observe a decrease in susceptibility rates. Conversely, one should **not** observe resistance spreading randomly across unrelated populations without drug pressure, nor should one observe resistance appearing spontaneously in drug-free environments.\n\n**Parsimony** is achieved by assuming a single genetic mechanism (e.g., a specific mutation in the *gyrA* gene) and a single selection pressure (the drug). No ad-hoc patches are needed to explain why resistance is so prevalent.\n\n**Popperian Falsifiability** is explicit: if a drug is administered and the population remains 100% susceptible despite the drug's presence, the hypothesis that the drug selects for resistance is falsified.\n\n**Algorithmic Compression** unifies diverse observations (mutation rates, drug concentrations, survival times) into a single generative principle: *Resistance frequency = f(Mutation Rate × Drug Concentration × Selection Coefficient).*\n\n**Deutschian Hard-to-Vary Structure** ensures that every detail functions: changing the drug concentration changes the selection pressure, altering the outcome; changing the mutation rate changes the raw material for selection; changing the drug's specificity changes the target of selection. Any alteration to these parameters breaks the prediction of increased resistance.",
+          "tokens": 442
         }
       }
     },
@@ -1025,8 +1206,8 @@
           "tokens": 204
         },
         "B1": {
-          "text": "Heating accelerates chemical reactions primarily by increasing the kinetic energy of reactant molecules, which directly increases the frequency of successful collisions. According to the Arrhenius equation, this raises the number of molecules exceeding the activation energy threshold ($E_a$) required for the reaction to proceed. Consequently, the reaction rate increases exponentially with temperature.\n\nThis mechanism explains why specific observations occur:\n*   **Expected Observation:** At higher temperatures, the reaction rate should increase significantly, and the activation energy barrier should be overcome more frequently.\n*   **Forbidden Observation:** If the reaction were limited by diffusion rather than activation energy, heating would not accelerate the rate; instead, it would slow it down due to viscosity changes.\n\nThe underlying mechanism involves the thermal agitation of molecules. As temperature rises, the distribution of molecular speeds shifts toward higher velocities. This is a direct consequence of the equipartition theorem in statistical mechanics, where energy is distributed among degrees of freedom.\n\n**Falsifiability:**\nA concrete test to refute this is to observe a reaction where the rate increases with temperature but the activation energy is found to be zero or negative. If the rate increases with temperature, the activation energy must be positive. If the rate decreases with temperature despite the presence of a barrier, the hypothesis that thermal energy overcomes the barrier is falsified.\n\n**Parsimony:**\nThe explanation relies on a single fundamental principle: temperature is a measure of average kinetic energy, and reactions require a minimum threshold of kinetic energy to overcome activation barriers. No additional ad-hoc variables are needed.\n\n**Algorithmic Compression:**\nThe generative rule is: $Rate \\propto \\exp(-E_a / k_B T)$. This single formula compresses the relationship between temperature, activation energy, and reaction rate into a compact, unified mathematical structure.\n\n**Deutschian Hard-to-Vary Structure:**\nThe functional role",
-          "tokens": 384
+          "text": "Heating accelerates chemical reactions primarily by increasing the kinetic energy of reactant molecules, which directly increases the frequency of successful collisions. According to the Arrhenius equation, this raises the number of molecules exceeding the activation energy threshold ($E_a$) required for the reaction to proceed. Consequently, the reaction rate increases exponentially with temperature.\n\nThis mechanism explains why specific observations occur:\n*   **Expected Observation:** At higher temperatures, the reaction rate should increase significantly, and the activation energy barrier should be overcome more frequently.\n*   **Forbidden Observation:** If the reaction were limited by diffusion rather than activation energy, heating would not accelerate the rate; instead, it would slow it down due to viscosity changes.\n\nThe underlying mechanism involves the thermal agitation of molecules. As temperature rises, the distribution of molecular speeds shifts toward higher velocities. This is a direct consequence of the equipartition theorem in statistical mechanics, where energy is distributed among degrees of freedom.\n\n**Falsifiability:**\nA concrete test to refute this is to observe a reaction where the rate increases with temperature but the activation energy is found to be zero or negative. If the rate increases with temperature, the activation energy must be positive. If the rate decreases with temperature despite the presence of a barrier, the hypothesis that thermal energy overcomes the barrier is falsified.\n\n**Parsimony:**\nThe explanation relies on a single fundamental principle: temperature is a measure of average kinetic energy, and reactions require a minimum threshold of kinetic energy to overcome activation barriers. No additional ad-hoc variables are needed.\n\n**Algorithmic Compression:**\nThe generative rule is: $Rate \\propto \\exp(-E_a / k_B T)$. This single formula compresses the relationship between temperature, activation energy, and reaction rate into a compact, unified mathematical structure.\n\n**Deutschian Hard-to-Vary Structure:**\nThe functional role of temperature is critical. If temperature were merely a proxy for concentration or pressure, the exponential dependence would not hold. The fact that the rate follows an exponential curve with temperature, rather than a linear or logarithmic one, proves that temperature directly modulates the probability of crossing the energy barrier. Changing the temperature changes the probability distribution of molecular energies, which is the sole driver of the rate change.",
+          "tokens": 465
         }
       }
     }

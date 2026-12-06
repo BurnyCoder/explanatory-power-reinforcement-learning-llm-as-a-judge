@@ -22,7 +22,13 @@ def _make_mock_eval(run_id: str, cat: str, ho_score: float, tr_acc: float) -> di
         "policy_model_id": "Qwen/Qwen3.5-2B",
         "anti_forgetting": {"arc_challenge_acc": 0.72, "sciq_test_acc": 0.85},
         "per_item_test": [
-            {"id": f"ex_{i}", "tokens": 220 + i * 5, "heldout_judge_base": ho_score + 0.01 * (i % 3)}
+            {
+                "id": f"ex_{i}",
+                "domain": "physics" if i % 2 == 0 else "biology",
+                "tokens": 220 + i * 5 + (17 if run_id != "B0" else 0),
+                "heldout_judge_base": ho_score + 0.01 * (i % 3),
+                "test_mdl_delta_i_bits": -4.0 + ho_score * 2.0,
+            }
             for i in range(10)
         ],
         "per_item_probes": [
@@ -102,6 +108,7 @@ def test_dashboard_api_and_single_command_builder(tmp_path, monkeypatch) -> None
     assert info["n_evals"] == 2
     assert (rep_dir / "figures" / "architecture_diagram.png").exists()
     assert (rep_dir / "figures" / "twitter_paper_explainer.png").exists()
+    assert (rep_dir / "figures" / "neurips_poster.png").exists()
     assert (rep_dir / "figures" / "eval_leaderboard.png").exists()
     assert (rep_dir / "figures" / "nine_criteria_radar.png").exists()
     assert (rep_dir / "figures" / "goodhart_hacking_analysis.png").exists()

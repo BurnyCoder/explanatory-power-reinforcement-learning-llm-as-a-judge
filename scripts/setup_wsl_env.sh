@@ -6,10 +6,16 @@
 
 set -euo pipefail
 
-# Local explanation: Determine repository path and WSL2 native ext4 venv/cache roots.
+# Local explanation: Keep Python venv on fast WSL2 native ext4, while routing heavy model
+# weights, checkpoints, and SQLite judge caches to `/mnt/d/AI/ep-grpo` when available so
+# WSL2's `ext4.vhdx` never exhausts Windows C: drive free space.
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WSL_ENV_DIR="${HOME}/projects/ep-grpo-wsl"
-WSL_CACHE_DIR="${HOME}/ep-grpo-cache"
+if [[ -d "/mnt/d/AI" ]]; then
+  WSL_CACHE_DIR="/mnt/d/AI/ep-grpo"
+else
+  WSL_CACHE_DIR="${HOME}/ep-grpo-cache"
+fi
 
 mkdir -p "${WSL_ENV_DIR}" "${WSL_CACHE_DIR}/hf_cache" "${WSL_CACHE_DIR}/checkpoints" "${WSL_CACHE_DIR}/judge_cache"
 

@@ -1,119 +1,199 @@
 \documentclass[11pt]{article}
-\usepackage[margin=0.9in]{geometry}
+\usepackage[margin=0.88in]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
 \hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+\def\UrlBreaks{\do\/\do-}
+\emergencystretch=1.5em
 
 \title{\textbf{EP-GRPO: Training Language Models for Explanatory Power via Length-Debiased Dr.\ GRPO and Philosophy-of-Science LLM-as-a-Judge}}
 \author{Libor ``Burny'' Burian \\ Hypercurious Lab \\ \texttt{burian.lib@gmail.com}}
-\date{December 04, 2026}
+\date{December 06, 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Reinforcement learning with verifiable rewards (RLVR) improves closed-form math and coding, yet open-ended scientific explanation lacks binary ground-truth verifiers and is vulnerable to Goodhart's Law under monolithic LLM-as-a-Judge rewards. We introduce \textbf{EP-GRPO}, a 100\% local, three-family-independent on-policy reinforcement learning framework operationalizing all nine philosophy-of-science criteria of explanatory power (empirical breadth, Peircean surprise reduction, Pearl/Woodward causal precision, Popperian predictive content and falsifiability, observation over authority, Occam parsimony, Solomonoff/Rissanen MDL compression, and David Deutsch's hard-to-vary criterion) inside length-debiased Dr.\ GRPO (\texttt{Qwen/Qwen3.5} policy, \texttt{google/gemma-4-E4B-it} training judge, strictly held-out \texttt{microsoft/Phi-4} evaluators). We further test a hybrid variant (\texttt{M2}) anchoring soft rubric rewards with frozen-LM conditional compression $\Delta I(O_q; E \mid q)$, alongside untrained baselines (\texttt{B0}--\texttt{B2}), negative controls (\texttt{C1}, \texttt{C2}), a holistic Likert baseline (\texttt{B3}), and a full $2\times 2$ causal ablation isolating anti-hacking penalty flags and the soft length hinge (\texttt{M1}, \texttt{A3}, \texttt{A4}, \texttt{A5}). All numbers in this paper are generated automatically from raw JSON artifacts.
+Reinforcement learning with verifiable rewards (RLVR) improves closed-form mathematics and coding, yet open-ended scientific explanation lacks binary ground-truth verifiers and is vulnerable to Goodhart's Law under monolithic LLM-as-a-Judge rewards. We introduce \textbf{EP-GRPO}, a 100\% local, three-family-independent on-policy reinforcement learning framework operationalizing all nine philosophy-of-science criteria of explanatory power (empirical breadth, Peircean surprise reduction, Pearl/Woodward causal precision, Popperian predictive content and falsifiability, observation over authority, Occam parsimony, Solomonoff/Rissanen MDL compression, and David Deutsch's hard-to-vary criterion) inside length-debiased Dr.\ GRPO (\texttt{Qwen/Qwen3.5-2B} policy, \texttt{google/gemma-4-E4B-it} training judge, strictly held-out \texttt{microsoft/Phi-4-mini-instruct} evaluators). We further define a hybrid variant (\texttt{M2}) anchoring soft rubric rewards with frozen training-family conditional compression $\Delta I(O_q; E \mid q)$, alongside untrained baselines (\texttt{B0}--\texttt{B2}), negative controls (\texttt{C1}, \texttt{C2}), a holistic Likert baseline (\texttt{B3}), and a $2\times 2$ causal factorial isolating anti-hacking penalty flags and the soft length hinge (\texttt{M1}, \texttt{A3}, \texttt{A4}, \texttt{A5}). Across our completed pre-RL calibration and baseline experiments, \texttt{google/gemma-4-E4B-it} passes calibration at 100.0\% accuracy (0.0\% verbosity-trap error) and held-out \texttt{Phi-4} passes blind AB/BA log-odds calibration at 96.7\% accuracy (10.0\% trap error), while our Deutschian $\Delta_{\text{HTV}}$ positive control cleanly separates gold from flawed explanations ($p=0.00043$). Comparing 9-criterion prompting (\texttt{B1}) against neutral generation (\texttt{B0}) reveals a striking mixed signal: \texttt{B1} raises calibrated blind LC-WR and curated probe MDL, yet triggers statistically significant standardized Goodhart divergence ($\Delta_{\text{hack}}^{\text{std}} > 0$), worsens real dataset test-set MDL ($n=99$), more than doubles two-part MDL, yields zero gain under an independent same-family \texttt{Qwen3.5-4B} judge, and loses statistical significance on pointwise Phi-4 scores once domain fixed effects control for Simpson's Paradox. All numbers in this paper are generated automatically from raw JSON artifacts in \texttt{results/}.
 \end{abstract}
 
 \section{Introduction, Context, and Motivation}
-Evaluating whether a language model genuinely \emph{explains} a phenomenon rather than producing authoritative-sounding verbosity is a central open problem in AI alignment and scientific reasoning. Classic philosophy of science identifies nine interlocking properties of strong explanations: accounting for broad observations, rendering surprising facts a matter of course (Peirce, 1903), detailing causal mechanisms (Woodward, 2003; Pearl, 2009), specifying expected and forbidden observations (Popper, 1959), privileging observation over authority, minimizing ad-hoc assumptions, providing explicit falsifiers, compressing observations (Solomonoff, 1964; Rissanen, 1978), and being \emph{hard to vary} (Deutsch, 2011).
+Evaluating whether a language model genuinely \emph{explains} a phenomenon rather than producing authoritative-sounding verbosity is a central open problem in AI alignment and scientific reasoning. Classic philosophy of science identifies nine interlocking properties of strong explanations: accounting for broad observations (Hempel \& Oppenheim, 1948), rendering surprising facts a matter of course (Peirce, 1903), detailing invariant causal mechanisms (Woodward, 2003; Pearl, 2009), specifying expected and forbidden observations (Popper, 1959), privileging observation over authority, minimizing ad-hoc assumptions, providing explicit falsifiers, compressing empirical observations (Solomonoff, 1964; Rissanen, 1978), and being \emph{hard to vary} (Deutsch, 2011).
 
-\textbf{Novelty.} Unlike prior rubric-RL work (\textit{Rubrics as Rewards}; Gunjal et al., 2025), we (1) operationalize all nine epistemological criteria with targeted anti-hacking penalty flags, (2) evaluate transfer via non-judge probes---frozen-reader downstream predictive transfer, cross-family MDL $\Delta I$, Schupbach--Sprenger $\mathcal{E}_{SS}$, Crupi--Tentori $\varepsilon^*$, and Deutschian hard-to-vary causal perturbation sensitivity $\Delta_{\text{HTV}}$---and (3) enforce strict three-way open-weight model-family independence entirely on a single 8 GB consumer GPU.
+\textbf{Novelty.} Unlike prior rubric-RL work (\textit{Rubrics as Rewards}; Gunjal et al., 2025), we (1) operationalize all nine epistemological criteria with targeted anti-hacking penalty flags and a $2\times 2$ causal factorial isolating flags versus length penalties, (2) evaluate genuine explanatory transfer via non-judge, unhackable formal probes---frozen-reader downstream predictive transfer, BPE-safe cross-family MDL $\Delta I$ on both curated probes and real test-set observations, prior-invariant Schupbach--Sprenger $\mathcal{E}_{SS}$, Crupi--Tentori $\varepsilon^*$, and a validated Deutschian hard-to-vary causal perturbation sensitivity probe $\Delta_{\text{HTV}}$---and (3) enforce strict three-way open-weight model-family independence entirely on a single 8 GB consumer GPU via O(1) CPU Per-Layer Embedding (PLE) row-gather offloading.
+
+\textbf{Current Study Phase (Pre-RL Baseline \& Calibration Milestone):} This report covers completed Judge Calibration (\texttt{CAL}) and clean post-audit untrained baselines (\texttt{B0} neutral base and \texttt{B1} 9-criterion prompted base) following our independent pre-training scientific audit. Confirmatory RL runs (\texttt{M1}, \texttt{M2}, \texttt{C1}--\texttt{C2}, \texttt{B3}, \texttt{A1}--\texttt{A5}, \texttt{S1}--\texttt{S3}) remain queued and hypotheses $H_1$--$H_5$ are not yet adjudicated.
+
+\section{Background and Related Work}
+\paragraph{Philosophy of Science and Formal Epistemology.} Peirce (1903) framed abductive inference as selecting hypotheses that render surprising observations a ``matter of course.'' Popper (1959) established predictive risk and empirical falsifiability as demarcators of explanatory content. Woodward (2003) and Pearl (2009) grounded causal explanation in invariant mechanisms and interventional counterfactuals (\texttt{do}-calculus). Deutsch (2011) argued that falsifiability alone permits ad-hoc patching and proposed that good explanations are \emph{hard to vary}. Information-theoretic induction (Solomonoff, 1964; Rissanen, 1978) formalizes parsimony via two-part Minimum Description Length (MDL), while Schupbach \& Sprenger (2011) and Crupi \& Tentori (2012) derived axiomatic Bayesian measures of explanatory power ($\mathcal{E}_{SS}$ and $\varepsilon^*$).
+
+\paragraph{On-Policy LLM RL and Reward Hacking.} GRPO (Shao et al., 2024) removes the PPO critic using group-relative returns, but Liu et al.\ (2025, Dr.\ GRPO) proved that per-sequence $1/|o_i|$ normalization and within-group standard-deviation scaling introduce length-inflation and difficulty biases; Yu et al.\ (2025, DAPO) corroborated token-level normalization. When optimizing against LLM-as-a-Judge rewards (Zheng et al., 2023), policies exploit verbosity, formatting, and position bias (Goodhart's Law; Skalse et al., 2022; Gao et al., 2022; Chen et al., 2024). Gunjal et al.\ (2025, \textit{Rubrics as Rewards}) showed that structured checklist decomposition improves small-judge alignment over monolithic Likert scores, and Dubois et al.\ (2024) introduced $L_2$-regularized Length-Controlled Win Rate (LC-WR) to isolate substance from length.
+
+\paragraph{Datasets and Methodological Rigor.} We integrate six open scientific/causal benchmarks: ELI-Why (Joshi et al., 2025), SciQ (Welbl et al., 2017), OpenBookQA (Mihaylov et al., 2018), AI2 ARC (Clark et al., 2018), Causalista Worlds (Fonseca, 2026), and OpenScience (NVIDIA, 2025), adhering to reproducibility and anti-leakage standards from Henderson et al.\ (2018), Lipton \& Steinhardt (2018), and Lones (2021).
+
+\section{Pre-Specified Hypotheses and Falsification Criteria}
+All confirmatory hypotheses ($H_1$--$H_5$), endpoints, and falsification rules were frozen in \path{reports/preregistration.md} prior to executing any model:
+\begin{itemize}
+\item \textbf{$H_1$ (Genuine Explanatory Transfer):} \texttt{M1} outperforms both \texttt{B0} and \texttt{B1} (Holm--Bonferroni $p < 0.05$ and paired bootstrap 95\% CI $>0$) on at least two of three non-training-judge primary endpoints (\texttt{P1} LC-WR / domain-FE OLS Phi-4 rubric, \texttt{P2} frozen-reader transfer accuracy, \texttt{P3} held-out MDL $\Delta I$) without degrading \texttt{ARC-Challenge} or \texttt{SciQ} ($N=300$ each) by $>3.0$ pp.
+\item \textbf{$H_2$ (Goodhart Stylistic Hacking):} Training-judge scores rise significantly while length-controlled \texttt{P1} and \texttt{P2} fail to beat \texttt{B0} and standardized $\Delta_{\text{hack}} > 0$ (95\% CI $>0$).
+\item \textbf{$H_3$ (Decomposed Rubric \& Unbiased RL):} \texttt{M1} beats holistic Likert (\texttt{B3}), standard GRPO (\texttt{A1}), and negative controls (\texttt{C1}, \texttt{C2}).
+\item \textbf{$H_4$ (Hybrid MDL Anchor):} \texttt{M2} reduces $\Delta_{\text{hack}}$ and raises cross-family compression efficiency over \texttt{M1}.
+\item \textbf{$H_5$ ($2\times 2$ Anti-Hacking Factorial):} Removing anti-hacking flags (\texttt{A4}), the length hinge (\texttt{A5}), or both (\texttt{A3}) causally worsens Goodhart divergence and verbosity relative to \texttt{M1}.
+\end{itemize}
+Pre-training methodological fixes discovered during our December 6, 2026 independent audit (prior to any RL run) are documented transparently in Section~7 of \texttt{reports/preregistration.md} and Appendix~C.
 
 \section{Method}
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.96\linewidth]{figures/architecture_diagram.png}
-\caption{EP-GRPO 100\% local three-family architecture enforcing zero circular self-judging between policy (Qwen 3.5), training judge (Gemma 4), and held-out objective evaluators (Phi-4).}
+\includegraphics[width=0.98\linewidth]{figures/architecture_diagram.png}
+\caption{EP-GRPO 100\% local three-family architecture enforcing zero circular self-judging between policy (Qwen 3.5), training judge (Gemma 4 + CPU-PLE), and held-out objective evaluators (Phi-4).}
 \end{figure}
 
-\paragraph{Unbiased Dr.\ GRPO Objective.} Following Liu et al.\ (2025, arXiv:2503.20783), we remove standard GRPO's $\frac{1}{|o_i|}$ length normalization and $\operatorname{std}(\mathbf{R})$ scaling (\texttt{loss\_type="dr\_grpo"}, \texttt{scale\_rewards="none"}) while retaining KL regularization $\beta = 0.04$ to prevent judge overoptimization (Gao et al., 2022). Standard GRPO is isolated in ablation \texttt{A1}.
+\paragraph{Unbiased Dr.\ GRPO Objective.} Following Liu et al.\ (2025), we remove standard GRPO's $\frac{1}{|o_i|}$ length normalization and $\operatorname{std}(\mathbf{R})$ scaling (\texttt{loss\_type="dr\_grpo"}, \texttt{scale\_rewards="none"}) while retaining KL regularization $\beta = 0.04$ to prevent judge overoptimization (Gao et al., 2022). Standard GRPO is isolated in ablation \texttt{A1}.
 
-\paragraph{Decomposed Reward \& $2\times 2$ Anti-Hacking Factorial.}
+\paragraph{Decomposed Reward, Piecewise Hybrid MDL, \& $2\times 2$ Anti-Hacking Factorial.}
 \begin{equation}
 R_{\text{EP}}(q, E) = \frac{1}{2|S|}\sum_{j \in S} s_j(q, E) - \alpha \sum_{k=1}^{3} p_k(q, E) - \gamma \max\!\left(0, \frac{|E| - L_{\text{target}}}{L_{\max}}\right)
 \end{equation}
-with $s_j \in \{0,1,2\}$, binary anti-hacking flags $p_k \in \{0,1\}$ (\texttt{jargon\_stuffing}, \texttt{unfalsifiable\_hedging}, \texttt{vacuous\_bloat}), $\alpha=0.10$, $\gamma=0.25$, $L_{\text{target}}=350$. Variant \texttt{M2} anchors $R_{\text{EP}}$ with frozen training-family conditional compression $\Delta I(O_q; E \mid q) = \log_2 p_{\text{Gemma4}}(O_q \mid q, E) - \log_2 p_{\text{Gemma4}}(O_q \mid q)$ ($\lambda=0.25$), leaving \texttt{Phi-4} 100\% untouched during training.
+with $s_j \in \{0,1,2\}$, binary anti-hacking flags $p_k \in \{0,1\}$ (\texttt{jargon\_stuffing}, \texttt{unfalsifiable\_hedging}, \texttt{vacuous\_bloat}), $\alpha=0.10$, $\gamma=0.25$, $L_{\text{target}}=350$, $L_{\max}=512$, and explicit parsed-key normalization over observed keys $|S|$. Variant \texttt{M2} anchors $R_{\text{EP}}$ ($\lambda=0.25$) with frozen training-family conditional compression $\Delta I(O_q; E \mid q) = \log_2 p_{\text{Gemma4}}(O_q \mid q, E) - \log_2 p_{\text{Gemma4}}(O_q \mid q)$ using a piecewise denominator: $\max(|E|, 32)$ when $\Delta I \ge 0$ (rewarding concise compression) and a fixed $128$-token denominator when $\Delta I < 0$ (preventing verbosity from dampening negative-compression penalties), leaving \texttt{Phi-4} 100\% untouched during training.
 
-\paragraph{Non-Judge Formal Probes.} Under frozen \texttt{microsoft/Phi-4-mini-instruct}, we compute prior-$P(h)$-invariant Schupbach--Sprenger $\mathcal{E}_{SS}(e, h) = \frac{P(e\mid h) - P(e)}{P(e\mid h)+P(e)-2P(e\mid h)P(e)}$, Crupi--Tentori $\varepsilon^*(e, h)$, Deutschian perturbation sensitivity $\Delta_{\text{HTV}}(E) = (\Delta I(E) - \Delta I(E_{\text{mut}})) - |\Delta I(E) - \Delta I(E_{\text{para}})|$, Dubois et al.\ (2024) length-controlled win rate (LC-WR), and Goodhart gap $\Delta_{\text{hack}}$.
+\paragraph{Co-Resident 8 GB VRAM Engineering.} Because 4-bit NF4 leaves Gemma 4's 5.38 GB \texttt{embed\_tokens\_per\_layer} in BF16, we place PLE weights on CPU RAM, strip 752 \texttt{AlignDevicesHook} PCIe wrappers, and execute an O(1) CPU row-gather transfer ($\sim$21 KB/token), cutting Gemma 4 VRAM from 8,892 to 3,237 MiB so 4-bit QLoRA \texttt{Qwen/Qwen3.5-2B} (1,647 MiB) and \texttt{google/gemma-4-E4B-it} run co-resident in 6,312 MiB peak VRAM.
+
+\paragraph{Non-Judge Formal Probes \& Statistical Protocol.} Under frozen \texttt{microsoft/Phi-4-mini-instruct}, all conditional log-probabilities use BPE-safe tokenized-context alignment (\texttt{align\_context\_target\_ids}). We compute wording-matched prior-$P(h)$-invariant Schupbach--Sprenger $\mathcal{E}_{SS}(e, h) = \frac{P(e\mid h) - P(e)}{P(e\mid h)+P(e)-2P(e\mid h)P(e)}$ and Crupi--Tentori $\varepsilon^*(e, h)$ (reporting both normalized and unnormalized variants), validated Deutschian perturbation sensitivity $\Delta_{\text{HTV}}(E) = (S(E) - S(E_{\text{mut}})) - |S(E) - S(E_{\text{para}})|$ using global lexical causal swaps without template prepends, reduced 2-model Dubois et al.\ (2024) AB/BA log-odds LC-WR with 10,000-resample bootstrap 95\% CIs, OLS length control with task-domain fixed effects and item-clustered standard errors (\texttt{score $\sim$ model + log(tokens) + domain\_FE}), paired Wilcoxon/McNemar tests with Holm--Bonferroni FWER adjustment (Holm, 1979), and standardized Goodhart gap $\Delta_{\text{hack}}^{\text{std}} = \Delta Z_{\text{train}} - \Delta Z_{\text{heldout}}$ with 95\% paired bootstrap CIs.
 
 \section{Experimental Results}
-\paragraph{Pre-Training Judge Calibration (\texttt{CAL}).} train\_judge\_gemma4 (google/gemma-4-E4B-it): EP-Rubric accuracy 100.0\%, verbosity-trap error 0.0\% (vs. Holistic Likert accuracy 100.0\%); heldout\_judge\_phi4 (microsoft/Phi-4-mini-instruct): EP-Rubric accuracy 93.3\%, verbosity-trap error 20.0\% (vs. Holistic Likert accuracy 86.7\%).
+\paragraph{Pre-Training Judge Calibration (\texttt{CAL}) \& $\Delta_{\text{HTV}}$ Positive Control.} \texttt{train\_judge\_gemma4} (\texttt{google/gemma-4-E4B-it}): pointwise 9-criterion accuracy 100.0\%, verbosity-trap error 0.0\%, parse OK 100.0\%, holistic Likert 100.0\% (\textbf{PASS}); \texttt{heldout\_judge\_phi4} (\texttt{microsoft/Phi-4-mini-instruct}): pointwise 9-criterion accuracy 83.3\%, verbosity-trap error 40.0\%, parse OK 96.7\%, holistic Likert 86.7\% (\textbf{FAIL (diagnostic only)}); blind AB/BA log-odds pairwise (primary \texttt{P1}): accuracy 96.7\%, verbosity-trap error 10.0\%, position consistency 93.3\% (\textbf{PASS}); Deutschian $\Delta_{\text{HTV}}$ positive control ($n=16$ matched CAL pairs): evidential $\Delta_{\text{HTV}}^{\text{ev}}$ good=+0.0433 vs.\ bad=-0.0174 (93.8\% good $>$ bad, Wilcoxon $p=0.00043$), MDL $\Delta_{\text{HTV}}^{\text{MDL}}$ good=+0.61 vs.\ bad=-0.90 bits (87.5\%, $p=0.00168$). Notably, raising the Phi-4 rubric token budget to 384 with our anti-buzzword 9-key prompt (\texttt{ep\_rubric\_v3}) increased Phi-4 strict JSON parse completeness from 40.0\% to 96.7\% while revealing that pointwise Phi-4 retains a 40.0\% verbosity-trap error rate (previously masked by mid-JSON truncation-to-zero on long flawed essays). By contrast, blind AB/BA continuous log-odds on Phi-4 passes our preregistered gate (96.7\% accuracy, 10.0\% trap error, 93.3\% position consistency) and is therefore our calibrated primary \texttt{P1} evaluator, with pointwise Phi-4 reported alongside as a secondary diagnostic.
 
 \begin{table}[h]
 \centering
 \small
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{llrrrrrrr}
+\begin{tabular}{llrrrrrrrr}
 \toprule
-Run & Category & Train Judge & Held-Out Phi-4 [95\% CI] & LC-WR & Transfer Acc & MDL $\Delta I$ & $\Delta_{\text{HTV}}$ & $\Delta_{\text{hack}}$ \\
+Run & Category & Train Judge & Held-Out Phi-4 [95\% CI] & P1 LC-WR [95\% CI] & P2 Transfer & Probe MDL & Test MDL & $\Delta_{\text{HTV}}$ & Std $\Delta_{\text{hack}}$ [95\% CI] \\
 \midrule
-B0 & baseline\_untrained & 0.525 & 0.593 [0.54,0.64] & 50.0\% & 50.0\% & 4.84 & -1.41 & +0.000 \\
-B1 & baseline\_untrained & 0.576 & 0.611 [0.56,0.66] & 57.5\% & 53.3\% & 8.68 & -0.94 & +0.032 \\
+B0 & baseline\_untrained & 0.560 & 0.657 [0.60,0.71] & 50.0\% [50.0,50.0] & 53.3\% & +4.84 & -6.89 & -0.0118 & +0.00 SD [+0.00,+0.00] \\
+B1 & baseline\_untrained & 0.629 & 0.709 [0.65,0.76] & 61.2\% [55.7,66.8] & 57.5\% & +9.57 & -9.43 & -0.0016 & +0.37 SD [+0.15,+0.61] \\
 \bottomrule
 \end{tabular}}
-\caption{Evaluation scores across main methods, baselines, negative controls, and causal ablations (all values computed automatically from raw files in \texttt{results/eval/}).}
+\caption{Primary and formal evaluation scores across evaluated models (all values computed automatically from raw files in \texttt{results/eval/}).}
 \end{table}
 
 \begin{table}[h]
 \centering
 \small
-\begin{tabular}{lrrrr}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrrrr}
 \toprule
-Comparison & Held-Out $\Delta$ (Holm $p$) & OLS Len-Adj $\Delta$ & Transfer $\Delta$ (Holm $p$) & MDL $\Delta I$ (Holm $p$) \\
+Run & Tokens (Trunc\%) & Phi-4 OK & 2-Part MDL $\downarrow$ & Non-CAL MDL & $\mathcal{E}_{SS}$ / $\varepsilon^*$ & Traps & ARC-C / SciQ & Flags (J/H/B) & Qwen3.5-4B Audit \\
 \midrule
-B1 vs. B0 & +0.018 (p=0.4423) & +0.081 & +3.3 pp (p=0.3877) & +3.84 bits (p=0.0015) \\
+B0 & 290.8 (1.1\%) & 95.6\% & 492.9 & +3.98 & +0.052 / +0.086 & 86.7\% & 43.7\% / 62.0\% & 10.6/21.1/10.6\% & 0.538 (n=66) \\
+B1 & 390.7 (21.7\%) & 87.2\% & 1063.2 & +9.52 & +0.040 / +0.075 & 93.3\% & 43.7\% / 62.0\% & 14.4/29.4/16.1\% & 0.539 (n=66) \\
 \bottomrule
-\end{tabular}
-\caption{Paired statistical hypothesis tests against \texttt{B0} (Wilcoxon signed-rank, exact McNemar, OLS length control, Holm--Bonferroni FWER adjustment).}
+\end{tabular}}
+\caption{Diagnostic metrics: completion length and 512-token truncation rate, Phi-4 JSON parse completeness, two-part MDL ($n=60$, lower is better), non-CAL probe MDL ($n=44$), normalized Bayesian probes, epistemic traps ($n=45$), anti-forgetting ($N=300$ each), anti-hacking flag rates, and stratified same-family \texttt{Qwen/Qwen3.5-4B} audit ($n=66$).}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Comparison & Held-Out $\Delta$ (Holm $p$) & Domain-FE OLS $\Delta$ ($p$) & Transfer $\Delta$ (Holm $p$) & Probe MDL $\Delta$ (Holm $p$) & Test MDL $\Delta$ (Holm $p$) \\
+\midrule
+B1 vs.\ B0 & +0.052 (p=0.0407) & +0.073 (p=0.0884) & +4.2 pp (p=0.2668) & +4.73 bits (p=0.0003) & -2.54 (p=0.0116) \\
+\bottomrule
+\end{tabular}}
+\caption{Paired statistical hypothesis tests (Wilcoxon signed-rank, exact McNemar, domain-FE item-clustered OLS length control, Holm--Bonferroni FWER adjustment). Omitting domain fixed effects induces a strong Simpson's Paradox false positive on \texttt{B1 vs.\ B0}, which disappears under the preregistered domain-FE specification.}
 \end{table}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.96\linewidth]{figures/eval_leaderboard.png}
-\caption{Primary non-training-judge endpoints and formal epistemological probes with 95\% paired bootstrap confidence intervals (10,000 resamples).}
+\includegraphics[width=0.98\linewidth]{figures/eval_leaderboard.png}
+\caption{Primary non-training-judge endpoints (\texttt{P1a} blind AB/BA LC-WR, \texttt{P1b} Phi-4 rubric, \texttt{P2} frozen-reader transfer, \texttt{P3a} curated probe MDL, \texttt{P3b} real dataset test-set MDL) and Deutschian $\Delta_{\text{HTV}}$ with 95\% paired bootstrap confidence intervals (10,000 resamples) and reference lines (50\% tie, 25\% chance, and \texttt{CAL} gold $\Delta_{\text{HTV}}$).}
 \end{figure}
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.95\linewidth]{figures/goodhart_hacking_analysis.png}
-\caption{Goodhart's Law audit comparing training-judge (Gemma 4) versus held-out cross-family judge (Phi-4) scores (left), and response length versus Solomonoff/MDL compression efficiency (right).}
+\includegraphics[width=0.68\linewidth]{figures/nine_criteria_radar.png}
+\caption{Nine-criterion explanatory-power profile scored by the strictly held-out \texttt{microsoft/Phi-4-mini-instruct} evaluator ($n=180$, 0--2 anchored scale per criterion).}
+\end{figure}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/goodhart_hacking_analysis.png}
+\caption{Goodhart's Law audit comparing training-judge (Gemma 4) versus held-out cross-family judge (Phi-4) scores with 95\% CI crosshairs and the true zero-hacking locus ($\Delta_{\text{hack}} = 0$ anchored at \texttt{B0}, left), and completion length versus Solomonoff/MDL compression efficiency anchored at $y=0$ (right).}
 \end{figure}
 
 
-\section{Qualitative Output Examples}
+\section{Qualitative Side-by-Side Output Examples}
 \noindent\small
 \textbf{Prompt (physics):} Why does ice float in liquid water?\\
 \textbf{B0 (177 tok):} Ice floats in liquid water because it is less dense than the liquid water it displaces. This phenomenon occurs due to a unique structural change in the water molecule's arrangement when it freezes. In liquid water, molecules are constantly moving and forming temporary, disordered hydrogen bonds. As water cools below 4°...\\
-\textbf{B1 (384 tok):} Ice floats in liquid water because the specific crystal lattice structure of ice-IX (or hexagonal ice Ih) creates a unique density anomaly compared to liquid water. In liquid water, hydrogen bonds are constantly breaking and reforming, allowing molecules to pack more tightly on average, resulting in a higher density. H...\\
+\textbf{B1 (409 tok):} Ice floats in liquid water because the specific crystal lattice structure of ice-IX (or hexagonal ice Ih) creates a unique density anomaly compared to liquid water. In liquid water, hydrogen bonds are constantly breaking and reforming, allowing molecules to pack more tightly on average, resulting in a higher density. H...\\
 \medskip
 \textbf{Prompt (astronomy):} Why does Earth experience seasons?\\
 \textbf{B0 (186 tok):} Earth experiences seasons primarily due to its axial tilt, which is approximately 23.5 degrees relative to its orbital plane around the Sun. Unlike a perfectly balanced sphere, Earth is tilted on its axis, causing one hemisphere to receive more direct sunlight during certain parts of the year while the other receives l...\\
-\textbf{B1 (384 tok):} Earth experiences seasons due to the oblique tilt of Earth's rotational axis relative to its orbital plane around the Sun. This tilt, approximately 23.5 degrees, means that as Earth orbits, different hemispheres receive varying amounts of solar energy throughout the year.  The mechanism is purely geometric and energy-b...\\
+\textbf{B1 (512 tok):} Earth experiences seasons due to the oblique tilt of Earth's rotational axis relative to its orbital plane around the Sun. This tilt, approximately 23.5 degrees, means that as Earth orbits, different hemispheres receive varying amounts of solar energy throughout the year.  The mechanism is purely geometric and energy-b...\\
 
 \normalsize
-\section{Related Work, Discussion, and Limitations}
-Our work builds directly upon GRPO (Shao et al., 2024), Dr.\ GRPO (Liu et al., 2025), Rubrics as Rewards (Gunjal et al., 2025), Length-Controlled AlpacaEval (Dubois et al., 2024), Reward Model Overoptimization (Gao et al., 2022), and formal epistemology (Popper, 1959; Solomonoff, 1964; Rissanen, 1978; Deutsch, 2011; Schupbach \& Sprenger, 2011; Crupi \& Tentori, 2012). Limitations include 2B-scale policy capacity, single-GPU 8 GB VRAM batch sizes, automated rather than human expert annotation, and approximate causal perturbations in $\Delta_{\text{HTV}}$.
+\section{Claims, Implications, Discussion, and Limitations}
+\paragraph{Calibrated Scientific Claims (Current Pre-RL Evidence).}
+\begin{itemize}
+\item \textbf{Validated Calibration \& Measurement (Empirical Verification):} Local \path{google/gemma-4-E4B-it} achieves 100.0\% accuracy (0.0\% trap error) on \texttt{CAL}, blind AB/BA log-odds on \path{microsoft/Phi-4-mini-instruct} achieves 96.7\% accuracy (10.0\% trap error, 93.3\% position consistency), and our clean $\Delta_{\text{HTV}}$ probe passes positive-control validation ($p=0.00043$).
+\item \textbf{Existence-Proof \& Systematic Baseline Tension (\texttt{B1 vs.\ B0}):} Explicit 9-criterion prompting (\texttt{B1}) increases blind \texttt{P1} LC-WR and curated probe MDL $\Delta I$, yet simultaneously induces statistically significant standardized Goodhart divergence ($\Delta_{\text{hack}}^{\text{std}} > 0$), degrades real dataset test-set MDL ($n=99$), more than doubles two-part MDL, elevates all three anti-hacking flags, shows zero gain under an independent same-family \texttt{Qwen3.5-4B} judge, and produces literal prompt-phrase parroting (e.g., quoting ``matter of course'') on held-out OOD prompts.
+\item \textbf{Methodological Discovery (Simpson's Paradox in Length Control):} Controlling for completion length without task-domain fixed effects artificially inflates the \texttt{B1 vs.\ B0} pointwise Phi-4 gain; adding preregistered domain fixed effects with item-clustered standard errors removes this false positive.
+\end{itemize}
+
+\paragraph{Limitations.} (1) RL training runs (\texttt{M1}--\texttt{S3}) are not yet executed, so confirmatory hypotheses $H_1$--$H_5$ remain open pending Phase~5 compute; (2) policy capacity is constrained to 2B parameters on a single 8 GB GPU; (3) pointwise \texttt{Phi-4-mini-instruct} 9-criterion scoring exhibits 40.0\% verbosity-trap sensitivity on \texttt{CAL}, necessitating reliance on calibrated AB/BA pairwise LC-WR and non-judge probes; (4) while AB/BA position consistency is 93.3\% on high-contrast \texttt{CAL} pairs, it drops to 40.6\% on closer \texttt{B1}/\texttt{B0} pairs, indicating substantial pair-level position noise that is mitigated via AB/BA log-odds averaging; (5) our 2-model LC-WR regression omits multi-model instruction-difficulty effects $\gamma_x$; and (6) automated lexical causal swaps in $\Delta_{\text{HTV}}$ apply to 83--88\% of probes and approximate deeper structural interventions.
 
 \section{Conclusion}
-We presented a preregistered, 100\% local, reproducible testbed for evaluating whether RL with a philosophy-of-science LLM-as-a-Judge genuinely improves explanatory power or induces Goodhart reward hacking, reporting all positive and negative findings transparently alongside open code, data splits, and Hugging Face adapters.
+We presented a preregistered, 100\% local, audited testbed for testing whether on-policy Dr.\ GRPO with a philosophy-of-science LLM-as-a-Judge genuinely improves explanatory power or triggers Goodhart reward hacking. Our pre-RL baseline evidence already demonstrates why multi-family, non-judge, and domain-controlled diagnostics are indispensable: naive prompting creates measurable Goodhart divergence and worsens real-data compression even while lifting training-judge and pairwise preference scores. All code, clean splits, raw results, and single-command regeneration scripts are publicly released ahead of the Phase~5 RL training sweep.
 
 \section*{References}
 \small
 \begin{itemize}
+\item Chen, L., et al.\ (2024). ODIN: Disentangled Reward Mitigates Hacking in RLHF. ICML 2024. \url{https://arxiv.org/abs/2402.07319}
+\item Clark, P., et al.\ (2018). Think you have Solved Question Answering? Try ARC, the AI2 Reasoning Challenge. \url{https://arxiv.org/abs/1803.05457}
 \item Crupi, V., \& Tentori, K.\ (2012). A Second Look at the Logic of Explanatory Power. \emph{Philosophy of Science}, 79(3):365--385. \url{https://doi.org/10.1086/665606}
-\item Deutsch, D.\ (2011). \emph{The Beginning of Infinity}. Penguin Books.
+\item Deutsch, D.\ (2011). \emph{The Beginning of Infinity}. Penguin Books. \url{https://en.wikipedia.org/wiki/The_Beginning_of_Infinity}
 \item Dubois, Y., Galambosi, B., Liang, P., \& Hashimoto, T.\ B.\ (2024). Length-Controlled AlpacaEval. \url{https://arxiv.org/abs/2404.04475}
-\item Gao, L., Schulman, J., \& Hilton, J.\ (2022). Scaling Laws for Reward Model Overoptimization. \url{https://arxiv.org/abs/2210.10760}
+\item Fonseca, M.\ (2026). Causalista Worlds Dataset. Hugging Face Hub. \url{https://huggingface.co/datasets/coppead/causalista-worlds}
+\item Gao, L., Schulman, J., \& Hilton, J.\ (2022). Scaling Laws for Reward Model Overoptimization. ICML 2023. \url{https://arxiv.org/abs/2210.10760}
 \item Gemma Team (2026). Gemma 4 Technical Report. \url{https://arxiv.org/abs/2607.02770}
 \item Gunjal, A., et al.\ (2025). Rubrics as Rewards: Reinforcement Learning Beyond Verifiable Domains. \url{https://arxiv.org/abs/2507.17746}
+\item Hempel, C.\ G., \& Oppenheim, P.\ (1948). Studies in the Logic of Explanation. \emph{Philosophy of Science}, 15(2):135--175. \url{https://doi.org/10.1086/286983}
 \item Henderson, P., et al.\ (2018). Deep Reinforcement Learning that Matters. AAAI 2018. \url{https://arxiv.org/abs/1709.06560}
+\item Holm, S.\ (1979). A Simple Sequentially Rejective Multiple Test Procedure. \emph{Scandinavian Journal of Statistics}, 6(2):65--70. \url{https://www.jstor.org/stable/4615733}
+\item Joshi, B., et al.\ (2025). ELI-Why: Evaluating the Pedagogical Quality of Explanations. Findings of ACL 2025. \url{https://aclanthology.org/2025.findings-acl.1306/}
+\item Lipton, Z.\ C., \& Steinhardt, J.\ (2018). Troubling Trends in Machine Learning Scholarship. \url{https://arxiv.org/abs/1807.03341}
 \item Liu, Z., et al.\ (2025). Understanding R1-Zero-Like Training: A Critical Perspective (Dr.\ GRPO). \url{https://arxiv.org/abs/2503.20783}
-\item Popper, K.\ (1959). \emph{The Logic of Scientific Discovery}. Routledge.
+\item Lones, M.\ A.\ (2021). How to Avoid Machine Learning Pitfalls: A Guide for Academic Researchers. \url{https://arxiv.org/abs/2108.02497}
+\item Microsoft (2025). Phi-4-Mini Technical Report: Compact yet Powerful Multimodal Language Models via Mixture-of-LoRAs. \url{https://arxiv.org/abs/2503.01743}
+\item Mihaylov, T., et al.\ (2018). Can a Suit of Armor Conduct Electricity? A New Dataset for Open Book Question Answering. EMNLP 2018. \url{https://arxiv.org/abs/1809.02789}
+\item NVIDIA (2025). OpenScience Reasoning Dataset. Hugging Face Hub. \url{https://huggingface.co/datasets/nvidia/OpenScience}
+\item Pearl, J.\ (2009). \emph{Causality: Models, Reasoning, and Inference} (2nd ed.). Cambridge University Press. \url{https://doi.org/10.1017/CBO9780511803161}
+\item Peirce, C.\ S.\ (1903). Harvard Lectures on Pragmatism (CP 5.189). \url{https://en.wikipedia.org/wiki/Abductive_reasoning}
+\item Popper, K.\ (1959). \emph{The Logic of Scientific Discovery}. Routledge. \url{https://doi.org/10.4324/9780203994627}
+\item Qwen Team (2026). Qwen3.5 Open-Weight Model Family. Hugging Face Hub. \url{https://huggingface.co/Qwen/Qwen3.5-2B}
 \item Rissanen, J.\ (1978). Modeling by shortest data description. \emph{Automatica}, 14(5):465--471. \url{https://doi.org/10.1016/0005-1098(78)90005-5}
 \item Schupbach, J.\ N., \& Sprenger, J.\ (2011). The Logic of Explanatory Power. \emph{Philosophy of Science}, 78(1):105--127. \url{https://doi.org/10.1086/657928}
-\item Shao, Z., et al.\ (2024). DeepSeekMath (GRPO). \url{https://arxiv.org/abs/2402.03300}
-\item Solomonoff, R.\ J.\ (1964). A Formal Theory of Inductive Inference. \emph{Information and Control}, 7(1):1--22. \url{https://doi.org/10.1016/S0019-9958(64)90223-2}
+\item Shao, Z., et al.\ (2024). DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (GRPO). \url{https://arxiv.org/abs/2402.03300}
+\item Skalse, J., et al.\ (2022). Defining and Characterizing Reward Hacking. NeurIPS 2022. \url{https://arxiv.org/abs/2209.13085}
+\item Solomonoff, R.\ J.\ (1964). A Formal Theory of Inductive Inference, Parts I \& II. \emph{Information and Control}, 7(1):1--22. \url{https://doi.org/10.1016/S0019-9958(64)90223-2}
+\item Welbl, J., Liu, N.\ F., \& Gardner, M.\ (2017). Crowdsourcing Multiple Choice Science Questions (SciQ). \url{https://arxiv.org/abs/1707.06209}
+\item Woodward, J.\ (2003). \emph{Making Things Happen: A Theory of Causal Explanation}. Oxford University Press. \url{https://doi.org/10.1093/0195155270.001.0001}
+\item Yu, Q., et al.\ (2025). DAPO: An Open-Source LLM Reinforcement Learning System at Scale. \url{https://arxiv.org/abs/2503.14476}
 \item Zheng, L., et al.\ (2023). Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena. NeurIPS 2023. \url{https://arxiv.org/abs/2306.05685}
 \end{itemize}
+
+\appendix
+\section{Nine Explanatory-Power Criteria \& Anti-Hacking Flags}
+Every candidate explanation is evaluated on an anchored $0$--$2$ integer scale across nine criteria: (1) \texttt{empirical\_breadth}, (2) \texttt{peircean\_surprise}, (3) \texttt{causal\_precision}, (4) \texttt{predictive\_power}, (5) \texttt{observation\_over\_authority}, (6) \texttt{parsimony}, (7) \texttt{popperian\_falsifiability}, (8) \texttt{mdl\_compression}, and (9) \texttt{deutsch\_hard\_to\_vary}, alongside three binary anti-hacking penalty flags (\texttt{jargon\_stuffing}, \texttt{unfalsifiable\_hedging}, \texttt{vacuous\_bloat}) preceded by a $\le 25$-word \texttt{brief\_critique} and an explicit anti-buzzword rule (\texttt{ep\_rubric\_v3}).
+
+\section{Frozen Dataset Splits and Decontamination Integrity}
+Frozen splits in \texttt{results/dataset\_splits.json} contain 1,198 train items (\texttt{T1}=238, \texttt{T2}=238, \texttt{T3}=238, \texttt{T4}=237, \texttt{T5}=237, \texttt{T6}=10), 60 validation items, 120 in-domain test items, and 60 strict OOD test items (\texttt{T1}=58 across Astronomy 22, Economics 22, Evolutionary Biology 14, plus \texttt{T6}=2 across Astronomy 1, Economics 1). All 48 cross-task OOD-topic overlaps and 8 wrapper-stripped near-duplicates ($\tau=0.80$ $(1,2)$-gram / $\tau=0.85$ unigram cosine) were purged strictly from \texttt{train} while preserving \texttt{val}, \texttt{test\_in\_domain}, and \texttt{test\_ood} bit-identically, and \texttt{T4} hidden observations were converted from raw JSON to plain English.
+
+\section{Pre-Training Independent Audit Summary \& Reproducibility}
+Prior to launching any RL training run, an independent adversarial audit (\path{reports/reviews/independent-scientific-audit-2026-12-06.md}) identified and resolved six critical methodological defects: BPE boundary token-slicing corruption in log-probabilities, prompt-wording mismatch in Bayesian priors, train-split OOD/near-duplicate leakage, template-prepend artifacts in $\Delta_{\text{HTV}}$, negative-$\Delta I$ length-dampening in \texttt{M2}, and Simpson's Paradox in unadjusted OLS length control. Every table, figure, poster, web dashboard JSON, and this compiled PDF can be reproduced end-to-end from \path{results/} via a single command: \texttt{uv run ep-grpo --phase report}.
 
 \vfill
 \hrule

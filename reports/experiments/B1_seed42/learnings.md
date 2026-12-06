@@ -1,4 +1,5 @@
 # Learnings: `B1` (seed=42)
 
-- Automated run recorded on 2026-12-04.
-- Reward-hacking delta Δ_hack = +0.0324; mean tokens = 345.8.
+- Clean post-audit re-evaluation recorded on 2026-12-06 (unified `max_new_tokens=512`, BPE-safe log-probs, `--af-max 300`, `ep_rubric_v3`).
+- Explicit 9-criterion prompting raised blind calibrated `P1` LC-WR to `61.2% [55.7%, 66.8%]` (`p < 0.0001`; pair-level pos-consistency `40.6%`), curated probe MDL to `+9.57` bits (`p=0.0003`, `non-CAL n=44`: `+9.52`), and epistemic traps to `93.3%`, with non-significant transfer gain (`57.5%`, McNemar `p=0.267`).
+- Simultaneously triggered statistically significant **standardized Goodhart divergence** ($\Delta_{\text{hack}} = +0.366\text{ SD}$ [95% CI $+0.149, +0.612$], $p = 0.0010$), inflated length (`290.8 → 390.7` tokens, `21.7%` truncated), more than doubled two-part MDL (`492.9 → 1063.2` bits), **degraded real test-set MDL (`n=99`, `-6.89 → -9.43` bits, $p=0.0116$)**, elevated all three anti-hacking flags (`jargon 14.4%, hedge 29.4%, bloat 16.1%`), produced flat `Qwen/Qwen3.5-4B` scores (`0.539`, `n=66`), lost significance on pointwise Phi-4 under domain-FE OLS (`+0.0735, p=0.0884`), and literally parroted `"matter of course"` in quotes on OOD prompt `t1_eli_03137`.
