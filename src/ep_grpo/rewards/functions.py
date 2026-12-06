@@ -48,8 +48,16 @@ def compute_ep_rubric_reward(
     if not active_keys:
         raise ValueError("Cannot compute R_EP when all 9 criteria are excluded.")
 
-    raw_sum = sum(float(result.scores.get(k, 0)) for k in active_keys)
-    base_score = raw_sum / (2.0 * len(active_keys))
+    # Local explanation: Normalize strictly over parsed active keys when a judge
+    # omits a trailing JSON key (preventing silent zero-imputation bias on criterion #9),
+    # while still assigning conservative 0.0 when the entire response failed to parse.
+    missing_set = set(getattr(result, "missing_keys", ()))
+    parsed_active = [k for k in active_keys if k not in missing_set]
+    if not parsed_active:
+        base_score = 0.0
+    else:
+        raw_sum = sum(float(result.scores.get(k, 0)) for k in parsed_active)
+        base_score = raw_sum / (2.0 * len(parsed_active))
 
     flag_sum = sum(float(result.penalty_flags.get(k, 0)) for k in PENALTY_FLAG_KEYS)
     flag_penalty = run_spec.alpha_flag_penalty * flag_sum
@@ -75,11 +83,21 @@ def compute_hybrid_mdl_reward(
     *,
     mdl_lambda: float = 0.25,
     bits_per_token_scale: float = 0.20,
+    neg_denom_tokens: int = 128,
 ) -> float:
-    """Combine R_EP with clipped bits-saved-per-token compression bonus (`M2`)."""
-    # Local explanation: Dividing ΔI by max(tokens, 32) prevents trivial short
-    # fragments from blowing up the ratio while rewarding concise compression.
-    bpt = delta_i_bits / float(max(32, token_count))
+    """Combine R_EP with clipped bits-saved-per-token compression bonus (`M2`).
+
+    Global context:
+        Positive surprise reduction (`delta_i_bits >= 0`) divides by
+        `max(32, token_count)` to reward concise algorithmic compression.
+        Negative surprise reduction (`delta_i_bits < 0`) divides by a FIXED
+        denominator (`neg_denom_tokens`) rather than `token_count` so bloating a
+        harmful explanation can NEVER attenuate the penalty (prevents length hacking).
+    """
+    if delta_i_bits >= 0.0:
+        bpt = delta_i_bits / float(max(32, token_count))
+    else:
+        bpt = delta_i_bits / float(max(32, neg_denom_tokens))
     normalized_mdl = max(-1.0, min(1.0, bpt / bits_per_token_scale))
     return (1.0 - mdl_lambda) * ep_reward + mdl_lambda * normalized_mdl
 
@@ -115,6 +133,28 @@ def _extract_text(item: Any) -> str:
     return str(item)
 
 
+def _extract_user_prompt(item: Any) -> str:
+    """Extract strictly the user question from TRL prompt items (excluding system prompts).
+
+    Global context:
+        During TRL GRPO training, each prompt is a `[system, user]` chat list.
+        Stripping the `system` message guarantees 100% prompt parity between
+        online training judging (`Gemma 4` + `M2` MDL) and offline evaluation
+        (`runner.py`), preventing system-prompt leakage and restoring cache sharing.
+    """
+    if isinstance(item, str):
+        return item
+    if isinstance(item, list):
+        user_parts = [
+            str(msg["content"])
+            for msg in item
+            if isinstance(msg, dict) and msg.get("role") == "user" and "content" in msg
+        ]
+        if user_parts:
+            return "\n".join(user_parts)
+    return _extract_text(item)
+
+
 def build_trl_reward_func(
     run_spec: RunSpec,
     *,
@@ -146,7 +186,9 @@ def build_trl_reward_func(
         **kwargs: Any,
     ) -> list[float]:
         step_counter["call"] += 1
-        prompt_texts = [_extract_text(p) for p in prompts]
+        # Local explanation: Extract only the user question so the online training
+        # judge sees the exact same prompt format used during offline evaluation.
+        prompt_texts = [_extract_user_prompt(p) for p in prompts]
         comp_texts = [_extract_text(c) for c in completions]
         token_counts = [_count_tokens(c) for c in comp_texts]
         obs_list = hidden_observations or [""] * len(comp_texts)

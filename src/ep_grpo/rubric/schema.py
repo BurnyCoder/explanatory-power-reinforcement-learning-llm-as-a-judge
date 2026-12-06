@@ -176,6 +176,10 @@ class EPRubricResult(BaseModel):
         default=True,
         description="False when fallback parsing was required due to malformed judge JSON.",
     )
+    missing_keys: list[str] = Field(
+        default_factory=list,
+        description="Criterion keys absent or unparseable in the judge output JSON.",
+    )
     raw_output: str = Field(default="", description="Verbatim raw judge output string.")
 
 

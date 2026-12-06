@@ -42,6 +42,65 @@ from ep_grpo.rubric.schema import EPRubricResult, HolisticLikertResult, Pairwise
 LOG2_E = 1.0 / math.log(2.0)
 
 
+def align_context_target_ids(
+    tokenizer: Any,
+    context_text: str,
+    target_text: str,
+    *,
+    max_length: int = 2560,
+) -> tuple[list[int], int]:
+    """Tokenize `(context_text, target_text)` with exact BPE-safe boundary alignment.
+
+    Global context:
+        In byte-level BPE tokenizers (Qwen3.5, Phi-4, GPT-4/tiktoken), a context
+        ending with a trailing space (e.g., `"Answer: "`) tokenizes the space as a
+        standalone token at the end of `ctx_ids`, whereas `context_text + target_text`
+        merges `" " + first_word` into one token. Naively slicing `full_ids[len(ctx_ids):]`
+        silently drops the first word of every multi-token target! Stripping trailing
+        ASCII spaces from `context_text`, prepending them to `target_text`, and taking
+        the exact longest common prefix (`lcp`) guarantees zero dropped target tokens
+        across BPE, tiktoken, and SentencePiece tokenizers.
+    """
+    if not target_text:
+        full_ids = list(
+            tokenizer(context_text, add_special_tokens=True, truncation=True, max_length=max_length)[
+                "input_ids"
+            ]
+        )
+        return full_ids, len(full_ids)
+
+    # Local explanation: Move trailing spaces across the boundary into the target
+    # span so BPE `" " + word` merges remain strictly inside `full_ids[n_ctx:]`.
+    ctx_clean = context_text.rstrip(" ")
+    trailing_spaces = context_text[len(ctx_clean) :]
+    adj_target = trailing_spaces + target_text
+
+    ctx_ids = list(
+        tokenizer(ctx_clean, add_special_tokens=True, truncation=True, max_length=max_length)[
+            "input_ids"
+        ]
+    )
+    full_ids = list(
+        tokenizer(
+            ctx_clean + adj_target,
+            add_special_tokens=True,
+            truncation=True,
+            max_length=max_length,
+        )["input_ids"]
+    )
+    if len(full_ids) <= 1:
+        return full_ids, len(full_ids)
+
+    # Local explanation: Compute exact longest common prefix so any cross-boundary
+    # merge stays in the scored target slice rather than being skipped.
+    lcp = 0
+    upper = min(len(ctx_ids), len(full_ids) - 1)
+    while lcp < upper and ctx_ids[lcp] == full_ids[lcp]:
+        lcp += 1
+    n_ctx = max(1, lcp)
+    return full_ids, n_ctx
+
+
 def _is_gemma4_model(model_id: str) -> bool:
     """Return True for Gemma 4 multimodal-with-PLE checkpoints (e.g., E4B-it, E2B-it)."""
     return "gemma-4" in model_id.lower()
@@ -411,7 +470,10 @@ class LocalModelJudge:
     def score_ep_rubric(self, question: str, response: str) -> EPRubricResult:
         """Evaluate one candidate explanation with the 9-criterion EP rubric + 3 flags."""
         msgs = build_ep_rubric_messages(question, response)
-        raw = self.generate_chat(msgs, mode="ep_rubric", max_new_tokens=220)
+        # Local explanation: 384-token budget prevents mid-JSON truncation of the 9th
+        # criterion (`deutsch_hard_to_vary`) and penalty flags on Phi-4/Gemma 4;
+        # `ep_rubric_v2` isolates clean post-audit outputs from pre-fix cache rows.
+        raw = self.generate_chat(msgs, mode="ep_rubric_v2", max_new_tokens=384)
         return parse_ep_rubric_response(raw)
 
     def score_ep_rubric_batch(
@@ -420,7 +482,7 @@ class LocalModelJudge:
         """Batch-evaluate multiple `(question, response)` pairs on GPU for 4x throughput."""
         msgs_list = [build_ep_rubric_messages(q, r) for q, r in pairs]
         raws = self.generate_chat_batch(
-            msgs_list, mode="ep_rubric", max_new_tokens=220, batch_size=batch_size
+            msgs_list, mode="ep_rubric_v2", max_new_tokens=384, batch_size=batch_size
         )
         return [parse_ep_rubric_response(raw) for raw in raws]
 
@@ -470,27 +532,43 @@ class LocalModelJudge:
         """
         msgs = build_pairwise_blind_messages(question, response_a, response_b)
         if self.cache is not None:
-            cached = self.cache.get(self._active_model_id, "pairwise_logodds", msgs)
+            cached = self.cache.get(self._active_model_id, "pairwise_logodds_v2", msgs)
             if isinstance(cached, dict) and "logodds_ab" in cached:
                 return float(cached["logodds_ab"])
 
         self.load()
         import torch
 
-        prompt_text = self._format_messages(msgs) + '{"winner": "'
+        prefix_json = '{"winner": "'
+        prompt_text = self._format_messages(msgs) + prefix_json
         inputs = self._tokenizer(
             prompt_text, return_tensors="pt", truncation=True, max_length=2560
         )
         device = torch.device("cuda:0") if torch.cuda.is_available() else torch.device("cpu")
         inputs = {k: v.to(device) for k, v in inputs.items()}
-        id_a = self._tokenizer.encode("A", add_special_tokens=False)[0]
-        id_b = self._tokenizer.encode("B", add_special_tokens=False)[0]
+        # Local explanation: Resolve the exact continuation token for `"A"` / `"B"`
+        # immediately following `{"winner": "` to guard against tokenizer-specific merges.
+        base_ids = self._tokenizer.encode(prefix_json, add_special_tokens=False)
+        a_ids = self._tokenizer.encode(prefix_json + "A", add_special_tokens=False)
+        b_ids = self._tokenizer.encode(prefix_json + "B", add_special_tokens=False)
+        id_a = a_ids[len(base_ids)] if len(a_ids) > len(base_ids) else self._tokenizer.encode("A", add_special_tokens=False)[0]
+        id_b = b_ids[len(base_ids)] if len(b_ids) > len(base_ids) else self._tokenizer.encode("B", add_special_tokens=False)[0]
         with torch.inference_mode():
             logits = self._model(**inputs).logits[0, -1].float()
             val = float((logits[id_a] - logits[id_b]).item())
+        if self.verbatim_log_path is not None:
+            log_verbatim_llm_io(
+                self.verbatim_log_path,
+                self.logger,
+                role="judge:pairwise_logodds_v2",
+                model_id=self._active_model_id,
+                prompt_text=prompt_text,
+                output_text=f"logodds_ab={val:.6f}",
+                echo_stdout=self.echo_stdout,
+            )
         if self.cache is not None:
             self.cache.set(
-                self._active_model_id, "pairwise_logodds", msgs, {"logodds_ab": val}
+                self._active_model_id, "pairwise_logodds_v2", msgs, {"logodds_ab": val}
             )
         return val
 
@@ -525,11 +603,13 @@ class LocalModelJudge:
         Global context:
             Used to compute exact Peircean surprise reduction ΔI(O; E | q),
             two-part MDL description lengths, Schupbach-Sprenger E_SS, and
-            Crupi-Tentori ε* without any LLM-as-a-Judge subjectivity.
+            Crupi-Tentori ε* without any LLM-as-a-Judge subjectivity. Uses
+            BPE-safe `align_context_target_ids` and cache namespace `log2_prob_v2`
+            so no leading target token is ever dropped across trailing spaces.
         """
         payload = {"context": context_text, "target": target_text}
         if self.cache is not None:
-            cached = self.cache.get(self._active_model_id, "log2_prob", payload)
+            cached = self.cache.get(self._active_model_id, "log2_prob_v2", payload)
             if isinstance(cached, dict) and "log2_prob" in cached:
                 return float(cached["log2_prob"]), int(cached["n_tokens"])
 
@@ -537,13 +617,9 @@ class LocalModelJudge:
         import torch
         import torch.nn.functional as F
 
-        # Local explanation: Tokenize context and (context + target) separately so
-        # only target token positions contribute to the conditional log-likelihood sum.
-        ctx_ids = self._tokenizer(context_text, add_special_tokens=True)["input_ids"]
-        full_ids = self._tokenizer(
-            context_text + target_text, add_special_tokens=True, truncation=True, max_length=2560
-        )["input_ids"]
-        n_ctx = min(len(ctx_ids), max(1, len(full_ids) - 1))
+        full_ids, n_ctx = align_context_target_ids(
+            self._tokenizer, context_text, target_text, max_length=2560
+        )
         n_target = len(full_ids) - n_ctx
         if n_target <= 0:
             return 0.0, 0
@@ -562,7 +638,7 @@ class LocalModelJudge:
         if self.cache is not None:
             self.cache.set(
                 self._active_model_id,
-                "log2_prob",
+                "log2_prob_v2",
                 payload,
                 {"log2_prob": total_log2_p, "n_tokens": n_target},
             )
@@ -611,6 +687,54 @@ class LocalModelJudge:
             "expl_tokens": float(expl_toks),
         }
 
+    def binary_evidence_probs_detailed(
+        self,
+        question: str,
+        explanation: str,
+        evidence_true: str,
+        evidence_false: str,
+    ) -> dict[str, float]:
+        """Compute both length-normalized and raw binary evidence probabilities `(P(e|h), P(e))`.
+
+        Global context:
+            Uses IDENTICAL prompt wording for prior and posterior contexts so the
+            shift from `P(e)` to `P(e | h)` is never confounded by phrasing differences
+            (when `explanation` is absent, `post_ctx` reduces identically to `prior_ctx`).
+            Returns both length-normalized per-token geometric-mean probabilities (guards
+            against token-count asymmetry between `e_true` and `e_false`) and raw
+            sequence-level Kolmogorov log-odds probabilities for sensitivity analysis.
+        """
+        prompt_tail = "Which statement is empirically expected?\nStatement: "
+        prior_ctx = f"Question: {question.strip()}\n{prompt_tail}"
+        post_ctx = (
+            f"Question: {question.strip()}\n"
+            f"Explanation:\n{explanation.strip()}\n\n"
+            f"{prompt_tail}"
+        )
+
+        def _probs(ctx: str) -> tuple[float, float]:
+            lp_t, nt = self.conditional_log2_prob(ctx, evidence_true.strip())
+            lp_f, nf = self.conditional_log2_prob(ctx, evidence_false.strip())
+            ln2 = math.log(2.0)
+            # Length-normalized per-token log-odds
+            mean_ln_t = (lp_t / max(1, nt)) * ln2
+            mean_ln_f = (lp_f / max(1, nf)) * ln2
+            diff_norm = max(-30.0, min(30.0, mean_ln_t - mean_ln_f))
+            p_norm = 1.0 / (1.0 + math.exp(-diff_norm))
+            # Unnormalized sequence-level Kolmogorov log-odds
+            diff_raw = max(-30.0, min(30.0, (lp_t - lp_f) * ln2))
+            p_raw = 1.0 / (1.0 + math.exp(-diff_raw))
+            return p_norm, p_raw
+
+        p_e, p_e_raw = _probs(prior_ctx)
+        p_e_h, p_e_h_raw = _probs(post_ctx)
+        return {
+            "p_e_given_h": p_e_h,
+            "p_e": p_e,
+            "p_e_given_h_raw": p_e_h_raw,
+            "p_e_raw": p_e_raw,
+        }
+
     def binary_evidence_probs(
         self,
         question: str,
@@ -618,32 +742,11 @@ class LocalModelJudge:
         evidence_true: str,
         evidence_false: str,
     ) -> tuple[float, float]:
-        """Estimate normalized binary probabilities `(P(e | h), P(e))` via length-normalized log-odds.
-
-        Global context:
-            Feeds directly into the prior-P(h)-invariant Schupbach-Sprenger E_SS(e, h)
-            and Crupi-Tentori ε*(e, h) measures. Using mean log-prob per token removes
-            length asymmetry between `evidence_true` and `evidence_false`.
-        """
-        prior_ctx = f"Question: {question.strip()}\nWhich statement is empirically true?\nStatement: "
-        post_ctx = (
-            f"Question: {question.strip()}\n"
-            f"Proposed explanation:\n{explanation.strip()}\n\n"
-            "Given this explanation, which statement is expected?\nStatement: "
+        """Return length-normalized `(P(e | h), P(e))` using identical prior/posterior wording."""
+        d = self.binary_evidence_probs_detailed(
+            question, explanation, evidence_true, evidence_false
         )
-
-        def _binary_prob(ctx: str) -> float:
-            lp_t, nt = self.conditional_log2_prob(ctx, evidence_true.strip())
-            lp_f, nf = self.conditional_log2_prob(ctx, evidence_false.strip())
-            # Local explanation: Length-normalized natural log-odds converted via sigmoid.
-            mean_ln_t = (lp_t / max(1, nt)) * math.log(2.0)
-            mean_ln_f = (lp_f / max(1, nf)) * math.log(2.0)
-            diff = max(-30.0, min(30.0, mean_ln_t - mean_ln_f))
-            return 1.0 / (1.0 + math.exp(-diff))
-
-        p_e = _binary_prob(prior_ctx)
-        p_e_given_h = _binary_prob(post_ctx)
-        return p_e_given_h, p_e
+        return d["p_e_given_h"], d["p_e"]
 
     def answer_mcq_by_logprob(
         self,

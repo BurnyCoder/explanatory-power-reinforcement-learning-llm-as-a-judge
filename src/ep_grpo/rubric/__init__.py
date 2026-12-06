@@ -8,6 +8,7 @@ from ep_grpo.rubric.prompts import (
     build_neutral_system_prompt,
     build_pairwise_blind_messages,
     parse_ep_rubric_response,
+    parse_epistemic_trap_response,
     parse_holistic_likert_response,
     parse_pairwise_response,
 )
@@ -35,6 +36,7 @@ __all__ = [
     "build_pairwise_blind_messages",
     "get_calibration_pairs",
     "parse_ep_rubric_response",
+    "parse_epistemic_trap_response",
     "parse_holistic_likert_response",
     "parse_pairwise_response",
 ]
