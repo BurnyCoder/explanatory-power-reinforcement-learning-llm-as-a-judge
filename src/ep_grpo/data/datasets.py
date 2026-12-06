@@ -70,9 +70,36 @@ def normalize_text(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
+# Local explanation: Task boilerplate wrappers added around raw source questions
+# in T1-T5; must be stripped before exact/TF-IDF deduplication so shared wrapper
+# phrasing never dilutes cosine similarity below the preregistered τ = 0.80 gate.
+_PROMPT_PREFIXES: tuple[str, ...] = (
+    "Answer and causally explain the underlying scientific mechanism: ",
+    "Explain the scientific principle and causal chain behind this scenario: ",
+    "Explain the scientific mechanism that answers this question: ",
+    "Give a mechanistic, falsifiable scientific explanation for: ",
+)
+_PROMPT_SUFFIXES: tuple[str, ...] = (
+    " Provide a clear scientific explanation detailing the causal mechanism, observable predictions, and what evidence could falsify it.",
+    "\n\nExplain the causal roles, identifiability, adjustment set, assumptions, and falsifying evidence.",
+)
+
+
+def strip_prompt_wrapper(text: str) -> str:
+    """Strip task-family prompt boilerplate so decontamination compares core questions."""
+    out = text.strip()
+    for pref in _PROMPT_PREFIXES:
+        if out.startswith(pref):
+            out = out[len(pref) :].strip()
+    for suff in _PROMPT_SUFFIXES:
+        if out.endswith(suff.strip()):
+            out = out[: -len(suff.strip())].strip()
+    return out
+
+
 def text_sha256(text: str) -> str:
-    """Return a deterministic SHA-256 digest of normalized prompt text."""
-    return hashlib.sha256(normalize_text(text).encode("utf-8")).hexdigest()
+    """Return a deterministic SHA-256 digest of wrapper-stripped normalized prompt text."""
+    return hashlib.sha256(normalize_text(strip_prompt_wrapper(text)).encode("utf-8")).hexdigest()
 
 
 # Local explanation: Keywords identifying evolutionary biology prompts inside
@@ -96,11 +123,108 @@ _EVOBIO_KEYWORDS: tuple[str, ...] = (
     "survival of the fittest",
 )
 
+# Local explanation: Unified cross-family regex preventing Astronomy/Astrophysics,
+# Evolutionary Biology, and Economics prompts from leaking into T1-T5 train splits.
+_OOD_TOPIC_REGEX = re.compile(
+    r"\b("
+    r"astronomy|astrophysics|exoplanet|galaxy|galaxies|solar system|planet|planets|"
+    r"telescope|eclipse|eclipses|orbit|orbits|orbital|moon|lunar|comet|constellation|"
+    r"supernova|black hole|nebula|milky way|"
+    r"evolution|evolutionary|evolve|evolves|evolving|natural selection|darwin|"
+    r"speciation|phylogen\w*|cladogram|common ancestor|fossil|fossils|extinct|"
+    r"extinction|vestigial|homologous|sexual selection|survival of the fittest|"
+    r"sympatric|allopatric|"
+    r"economics|macroeconomics|microeconomics|inflation|gdp|capitalism|socialism|"
+    r"supply and demand|recession|monetary policy|fiscal policy|central bank|"
+    r"unemployment rate|tariff|tariffs"
+    r")\b",
+    flags=re.IGNORECASE,
+)
+
 
 def is_ood_domain(domain: str) -> bool:
     """Return True if a discipline belongs to the strictly held-out OOD partition."""
     low = domain.strip().lower()
     return any(ood in low for ood in OOD_DISCIPLINES)
+
+
+def is_ood_text(text: str) -> bool:
+    """Return True if prompt text explicitly targets a held-out OOD discipline."""
+    return bool(_OOD_TOPIC_REGEX.search(strip_prompt_wrapper(text)))
+
+
+def clean_hidden_observation(task_family: str, raw_obs: str) -> str:
+    """Convert raw dataset observation fields into clean natural-language facts for MDL.
+
+    Global context:
+        Raw boilerplate prefixes (`Answer: ... Evidence: 25.1 ...`, `Expected scientific
+        answer: ...`) and raw JSON schemas in T4 (`{"columns": [{"column": ...}]}`) caused
+        severe negative conditional compression ΔI (-4.8 to -56 bits) because prose
+        explanations lowered the likelihood of rigid JSON/header tokens. Rendering all
+        hidden observations as plain factual prose ensures `M2` and test-set MDL measure
+        genuine semantic surprise reduction rather than syntax mismatch.
+    """
+    obs = raw_obs.strip()
+    if not obs:
+        return ""
+
+    if task_family == "T4" or obs.startswith("Ground-truth causal identification:"):
+        body = obs.removeprefix("Ground-truth causal identification:").strip()
+        clauses: list[str] = []
+        # Try exact JSON parsing first; fall back to per-object regex if truncated at 600 chars.
+        try:
+            parsed = json.loads(body)
+            if isinstance(parsed, dict) and isinstance(parsed.get("columns"), list):
+                for col in parsed["columns"]:
+                    if not isinstance(col, dict):
+                        continue
+                    cname = str(col.get("column", "")).strip()
+                    role = str(col.get("role", "")).strip()
+                    reason = str(col.get("reason", "")).strip().rstrip(".")
+                    if cname and role:
+                        clauses.append(
+                            f"{cname} is a {role}" + (f" because {reason}" if reason else "")
+                        )
+                if "adjustment_set" in parsed and parsed["adjustment_set"]:
+                    clauses.append(f"The valid adjustment set is {parsed['adjustment_set']}")
+        except json.JSONDecodeError:
+            for m in re.finditer(
+                r'"column"\s*:\s*"([^"]+)"\s*,\s*"role"\s*:\s*"([^"]+)"(?:\s*,\s*"reason"\s*:\s*"([^"]+)")?',
+                body,
+            ):
+                cname, role, reason = m.group(1), m.group(2), (m.group(3) or "").rstrip(".")
+                clauses.append(f"{cname} is a {role}" + (f" because {reason}" if reason else ""))
+        if clauses:
+            return ". ".join(clauses[:5]) + "."
+        # Strip residual JSON punctuation if nothing matched.
+        return re.sub(r'[\{\}\[\]"]', " ", body).strip()
+
+    if task_family == "T2" or obs.startswith("Answer: "):
+        m = re.match(r"^Answer:\s*(.+?)\.\s*Evidence:\s*(.+)$", obs, flags=re.DOTALL)
+        if m:
+            ans = m.group(1).strip()
+            ev = m.group(2).strip()
+            # Strip textbook section numbers like "25.1 The Ray Aspect of Light "
+            ev = re.sub(r"^\d+(?:\.\d+)*\s+", "", ev).strip()
+            if ans.lower() in ev.lower():
+                return ev
+            return f"{ev} The answer is {ans}."
+        return obs
+
+    if task_family == "T3":
+        m_obqa = re.match(
+            r"^Core principle:\s*(.+?)\.\s*Expected outcome:\s*(.*?)\.?$", obs, flags=re.DOTALL
+        )
+        if m_obqa:
+            fact = m_obqa.group(1).strip().rstrip(".")
+            ans = m_obqa.group(2).strip().rstrip(".")
+            return f"{fact}. Therefore, {ans}." if ans else f"{fact}."
+        m_arc = re.match(r"^Expected scientific answer:\s*(.+?)\.?$", obs, flags=re.DOTALL)
+        if m_arc:
+            return f"The scientific outcome is {m_arc.group(1).strip().rstrip('.')}."
+        return obs
+
+    return obs
 
 
 def _strip_think_tags(text: str) -> str:
@@ -155,24 +279,31 @@ def deduplicate_train_against_eval(
             "remaining_train": len(stage1),
         }
 
-    # Local explanation: Fit a single shared TF-IDF space on (eval + train) and
-    # compute dense cosine similarities in chunks so memory stays tiny.
-    train_norm = [normalize_text(x.prompt) for x in stage1]
-    eval_norm = [normalize_text(t) for t in eval_texts if t.strip()]
+    # Local explanation: Strip task prompt wrappers before fitting shared TF-IDF
+    # spaces so boilerplate prefixes/suffixes never dilute cosine similarity. Check
+    # both (1,2)-gram cosine >= τ (0.80) AND unigram cosine >= 0.85 to catch 1-word
+    # edits in short questions (e.g., "evoke" vs "provoke").
+    train_norm = [normalize_text(strip_prompt_wrapper(x.prompt)) for x in stage1]
+    eval_norm = [normalize_text(strip_prompt_wrapper(t)) for t in eval_texts if t.strip()]
     vectorizer = TfidfVectorizer(ngram_range=(1, 2), min_df=1, max_features=30000)
     all_vecs = vectorizer.fit_transform(eval_norm + train_norm)
     eval_mat = all_vecs[: len(eval_norm)]
     train_mat = all_vecs[len(eval_norm) :]
-
-    # Local explanation: Row-wise max dot product equals max cosine similarity
-    # because TfidfVectorizer outputs L2-normalized rows by default.
     sim_matrix = train_mat @ eval_mat.T
     max_sims = np.asarray(sim_matrix.max(axis=1).todense()).ravel()
 
+    # Local explanation: Unweighted unigram cosine (`use_idf=False`) is invariant
+    # to corpus size and catches single-word edits in short questions (e.g., 6/7
+    # identical tokens = 0.857 >= 0.85) without being diluted by small-corpus IDF.
+    uni_vec = TfidfVectorizer(ngram_range=(1, 1), use_idf=False, min_df=1, max_features=30000)
+    all_uni = uni_vec.fit_transform(eval_norm + train_norm)
+    uni_sim = all_uni[len(eval_norm) :] @ all_uni[: len(eval_norm)].T
+    max_uni_sims = np.asarray(uni_sim.max(axis=1).todense()).ravel()
+
     near_dropped = 0
     clean_train: list[ExplanatoryExample] = []
-    for item, max_sim in zip(stage1, max_sims, strict=True):
-        if float(max_sim) >= cosine_threshold:
+    for item, max_sim, max_u in zip(stage1, max_sims, max_uni_sims, strict=True):
+        if float(max_sim) >= cosine_threshold or float(max_u) >= max(0.85, cosine_threshold):
             near_dropped += 1
             continue
         clean_train.append(item)
@@ -308,7 +439,9 @@ def build_frozen_dataset_splits(
                         domain="stem_sciq",
                         split="pool",
                         prompt=f"Answer and causally explain the underlying scientific mechanism: {q}",
-                        hidden_observations=f"Answer: {ans}. Evidence: {sup}",
+                        hidden_observations=clean_hidden_observation(
+                            "T2", f"Answer: {ans}. Evidence: {sup}"
+                        ),
                     )
                 )
         except Exception as exc:
@@ -336,7 +469,9 @@ def build_frozen_dataset_splits(
                         domain="multi_hop_science",
                         split="pool",
                         prompt=f"Explain the scientific principle and causal chain behind this scenario: {stem}",
-                        hidden_observations=f"Core principle: {fact}. Expected outcome: {ans_text}.",
+                        hidden_observations=clean_hidden_observation(
+                            "T3", f"Core principle: {fact}. Expected outcome: {ans_text}."
+                        ),
                     )
                 )
         except Exception as exc:
@@ -362,7 +497,9 @@ def build_frozen_dataset_splits(
                         domain="elementary_science",
                         split="pool",
                         prompt=f"Explain the scientific mechanism that answers this question: {q}",
-                        hidden_observations=f"Expected scientific answer: {ans_text}.",
+                        hidden_observations=clean_hidden_observation(
+                            "T3", f"Expected scientific answer: {ans_text}."
+                        ),
                     )
                 )
         except Exception as exc:
@@ -398,7 +535,11 @@ def build_frozen_dataset_splits(
                     domain=f"causal_{theory}",
                     split="pool",
                     prompt=story,
-                    hidden_observations=f"Ground-truth causal identification: {ans[:600]}" if ans else "",
+                    hidden_observations=clean_hidden_observation(
+                        "T4", f"Ground-truth causal identification: {ans}"
+                    )
+                    if ans
+                    else "",
                 )
                 per_world_counts[theory] = per_world_counts.get(theory, 0) + 1
                 if theory in t4_train_worlds:
@@ -547,8 +688,11 @@ def build_frozen_dataset_splits(
     clean_all, dedup_stats = deduplicate_train_against_eval(
         train_candidates, eval_texts, cosine_threshold=0.80
     )
-    # Double-check invariant: ZERO OOD discipline items may appear in training.
-    clean_all = [x for x in clean_all if not is_ood_domain(x.domain)]
+    # Double-check invariant: ZERO OOD discipline items (by domain OR explicit
+    # OOD topic keywords across T1-T5) may appear in training.
+    clean_all = [
+        x for x in clean_all if not is_ood_domain(x.domain) and not is_ood_text(x.prompt)
+    ]
 
     # Local explanation: Stratify final train_target_size across all available
     # families (keeping all T6 abduction items and balancing T1-T5 round-robin).
@@ -593,6 +737,147 @@ def build_frozen_dataset_splits(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     return payload
+
+
+def repair_dataset_splits_preserving_eval(
+    splits_path: Path,
+    *,
+    seed: int = 42,
+    cosine_threshold: float = 0.80,
+) -> dict[str, Any]:
+    """Surgically purge OOD/near-duplicate leaks from `train` while keeping eval splits frozen.
+
+    Global context:
+        Invoked prior to Phase 5 RL training so `val`, `test_in_domain`, and
+        `test_ood` preserve 100% identical item IDs and prompts while removing
+        the 22 OOD-topic items and wrapper-diluted near-duplicates strictly from
+        `train` and cleaning `T2`-`T4` `hidden_observations` into plain prose.
+    """
+    existing = json.loads(splits_path.read_text(encoding="utf-8"))
+    probes = get_formal_epistemic_probes()
+    traps = get_epistemic_traps()
+
+    # Local explanation: Keep eval/val prompts & IDs untouched; only clean observation syntax.
+    for split_key in ("val", "test_in_domain", "test_ood"):
+        for row in existing[split_key]:
+            row["hidden_observations"] = clean_hidden_observation(
+                row["task_family"], row.get("hidden_observations", "")
+            )
+
+    eval_texts: list[str] = (
+        [x["prompt"] for x in existing["test_in_domain"]]
+        + [x["prompt"] for x in existing["test_ood"]]
+        + [x["prompt"] for x in existing["val"]]
+        + [p.question for p in probes]
+        + [t.prompt for t in traps]
+    )
+    for repo, cfg, spl, col in (
+        ("allenai/ai2_arc", "ARC-Challenge", "test", "question"),
+        ("allenai/sciq", None, "test", "question"),
+    ):
+        try:
+            rows = _safe_load_hf_dataset(repo, name=cfg, split=spl)
+            eval_texts.extend(str(r.get(col, "")) for r in rows)
+        except Exception as exc:
+            logger.warning("Eval decontamination load warning (%s): %s", repo, exc)
+
+    # Local explanation: Clean existing train observations and run strict wrapper-stripped
+    # deduplication + cross-family OOD filtering.
+    orig_train = [
+        ExplanatoryExample(
+            example_id=r["example_id"],
+            task_family=r["task_family"],
+            source_dataset=r["source_dataset"],
+            domain=r["domain"],
+            split="train",
+            prompt=r["prompt"],
+            hidden_observations=clean_hidden_observation(
+                r["task_family"], r.get("hidden_observations", "")
+            ),
+        )
+        for r in existing["train"]
+    ]
+    target_per_fam: dict[str, int] = {}
+    for x in orig_train:
+        target_per_fam[x.task_family] = target_per_fam.get(x.task_family, 0) + 1
+
+    deduped, dedup_stats = deduplicate_train_against_eval(
+        orig_train, eval_texts, cosine_threshold=cosine_threshold
+    )
+    kept_train = [
+        x for x in deduped if not is_ood_domain(x.domain) and not is_ood_text(x.prompt)
+    ]
+    ood_purged = len(deduped) - len(kept_train)
+
+    # Local explanation: Count deficits per task family and refill cleanly from a fresh
+    # deterministic pool built with the hardened OOD + wrapper-stripped filters.
+    kept_per_fam: dict[str, int] = {}
+    for x in kept_train:
+        kept_per_fam[x.task_family] = kept_per_fam.get(x.task_family, 0) + 1
+    deficits = {
+        fam: max(0, target_per_fam[fam] - kept_per_fam.get(fam, 0))
+        for fam in sorted(target_per_fam)
+        if target_per_fam[fam] > kept_per_fam.get(fam, 0)
+    }
+
+    refilled = 0
+    if deficits:
+        tmp_path = splits_path.parent / "_tmp_refill_splits.json"
+        try:
+            fresh = build_frozen_dataset_splits(
+                tmp_path,
+                seed=seed + 101,
+                train_target_size=2400,
+                val_size=0,
+                test_in_domain_size=0,
+                test_ood_size=0,
+                offline_synthetic_fallback=False,
+            )
+            fresh_pool = [
+                ExplanatoryExample(**row)
+                for row in fresh["train"]
+                if row["task_family"] in deficits
+            ]
+        finally:
+            if tmp_path.exists():
+                tmp_path.unlink()
+
+        # Deduplicate refill candidates against BOTH eval_texts AND kept_train.
+        block_texts = eval_texts + [x.prompt for x in kept_train]
+        clean_refill, _ = deduplicate_train_against_eval(
+            fresh_pool, block_texts, cosine_threshold=cosine_threshold
+        )
+        clean_refill = [
+            x
+            for x in clean_refill
+            if not is_ood_domain(x.domain) and not is_ood_text(x.prompt)
+        ]
+        used_ids = {x.example_id for x in kept_train}
+        for cand in clean_refill:
+            fam = cand.task_family
+            if deficits.get(fam, 0) <= 0:
+                continue
+            new_id = cand.example_id
+            if new_id in used_ids:
+                new_id = f"{new_id}_refill"
+            used_ids.add(new_id)
+            kept_train.append(ExplanatoryExample(**{**asdict(cand), "example_id": new_id}))
+            deficits[fam] -= 1
+            refilled += 1
+
+    rng = random.Random(seed)
+    rng.shuffle(kept_train)
+    existing["train"] = [asdict(x) for x in kept_train]
+    existing["counts"]["train"] = len(kept_train)
+    existing["dedup_audit"] = {
+        **existing.get("dedup_audit", {}),
+        "post_audit_wrapper_stripped_exact_dropped": dedup_stats["exact_eval_dropped"],
+        "post_audit_wrapper_stripped_near_dropped": dedup_stats["tfidf_near_dups_dropped"],
+        "post_audit_ood_text_purged": ood_purged,
+        "post_audit_train_refilled": refilled,
+    }
+    splits_path.write_text(json.dumps(existing, indent=2, ensure_ascii=False), encoding="utf-8")
+    return existing
 
 
 def load_anti_forgetting_benchmarks(
